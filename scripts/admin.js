@@ -13,6 +13,12 @@ const admin = {
             });
         }
         this.elements.hide(this.elements.parent);
+
+        for (let key in this.elements.divs) {
+            this.elements.divs[key].button.addEventListener("click", async () => {
+                await this.methods[key]();
+            });
+        }
     },
 
     elements: {
@@ -24,11 +30,13 @@ const admin = {
 
         divs: {
             add_product: {
+                button: document.querySelector("#add-product button"),
+
                 parent: document.querySelector("#add-product")
             },
 
             add_supplier: {
-                address: document.querySelector("#add-supplier, .address"),
+                address: document.querySelector("#add-supplier .address"),
 
                 button: document.querySelector("#add-supplier button"),
 
@@ -36,7 +44,9 @@ const admin = {
 
                 parent: document.querySelector("#add-supplier"),
 
-                phoneNr: document.querySelector("#add-suppler .phone-nr")
+                phoneNr: document.querySelector("#add-supplier .phone-nr"),
+
+                status: document.querySelector("#add-supplier .status")
             }
         },
 
@@ -59,7 +69,32 @@ const admin = {
 
     methods: {
         async add_supplier() {
+            const email = localStorage.getItem("email");
+            if (!email) {
+                admin.elements.divs.add_supplier.status.textContent = "No user logged in";
+                return;
+            }
 
+            const name = admin.elements.divs.add_supplier.name.value;
+            const phoneNr = admin.elements.divs.add_supplier.phoneNr.value;
+            const address = admin.elements.divs.add_supplier.address.value;
+            if (!name || !phoneNr || !address) {
+                admin.elements.divs.add_supplier.status.textContent = "One or more fields empty";
+                return;
+            }
+
+            let result = await request.send("add/supplier", "POST", {
+                email: email,
+                name: name,
+                phoneNr: phoneNr,
+                address: address
+            });
+
+            if (result.ok) {
+                admin.elements.divs.add_supplier.status.textContent = "Supplier added!";
+            } else {
+                admin.elements.divs.add_supplier.status.textContent = `Error: ${result.reso.error}`;
+            }
         }
     }
 }
