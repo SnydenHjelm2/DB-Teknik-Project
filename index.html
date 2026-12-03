@@ -9,19 +9,56 @@
 <body>
     <header>
         <div id="register">
-            <input class="username" type="text" placeholder="Username...">
+            <input class="firstname" type="text" placeholder="Firstname...">
+            <input class="lastname" type="text" placeholder="Lastname...">
+            <input class="email" type="text" placeholder="Email...">
+            <input class="address" type="text" placeholder="Address...">
+            <input class="city" type="text" placeholder="City...">
+            <select class="country">
+                <option value="">Select Country</option>
+            </select>
+            <input class="phone-nr" type="text" placeholder="Phone Number...">
             <input class="pwd" type="password" placeholder="Password...">
             <button class="submit">Register</button>
             <p class="status">...</p>
         </div>
         <div id="log-in">
-            <input class="username" type="text" placeholder="Username...">
+            <input class="email" type="text" placeholder="Email...">
             <input class="pwd" type="password" placeholder="Password...">
             <button class="submit">Log In</button>
             <p class="status">...</p>
         </div>
+        <div id="log-out">
+            <p></p>
+            <button>Log Out</button>
+        </div>
     </header>
-    <div id="admin"></div>
+    <div id="admin">
+        <h2>Admin controlls</h2>
+        <div id="admin-buttons">
+            <button class="add-supplier">Add Supplier</button>   
+            <button class="add-product">Add Product</button>   
+        </div>     
+        <div id="add-supplier">
+            <h3>Add a supplier</h3>
+            <input class="name" type="text" placeholder="Name...">
+            <input class="phone-nr" type="text" placeholder="Phone Number...">
+            <input class="address" type="text" placeholder="Address...">
+            <button>Submit</button>
+        </div>
+        <div id="add-product">
+            <h3>Add a product</h3>
+            <input class="code" type="text" placeholder="Code...">
+            <input class="name" type="text" placeholder="Name...">
+            <input class="quantity" type="number" placeholder="Quantity...">
+            <input class="base-price" type="number" placeholder="Base Price...">
+            <input class="supplier" type="text" placeholder="Supplier...">
+            <button>Submit</button>
+        </div>
+    </div>
+    <script src="scripts/countries.js"></script>
+    <script src="scripts/account.js"></script>
+    <script src="scripts/admin.js"></script>
     <script src="scripts/script.js"></script>
 </body>
 </html>

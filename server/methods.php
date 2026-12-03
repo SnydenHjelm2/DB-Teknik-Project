@@ -2,6 +2,42 @@
 
 require_once __DIR__ . "/connection.php";
 
+class Add {
+    public static function supplier($input) {
+        global $pdo;
+        $email = $input["email"] ?? null;
+        $user = User::byEmail($email);
+        if ($user["admin"] === 0) return sendResp(["error" => "User is not admin"], 401);
+
+        $name = $input["name"];
+        $phoneNr = $input["phoneNr"];
+        $address = $input["address"];
+
+        if (!$name || !$phoneNr || !$address) return sendResp(["error" => "Missing attributes"], 400);
+
+        try {
+            $stmt = $pdo->prepare(
+                "INSERT INTO projekt.supplier (supplier_name, phone_nr, address) VALUES (
+                    :name,
+                    :phone_nr,
+                    :address
+                )"
+            );
+
+            $stmt->execute([
+                "name" => $name,
+                "phone_nr" => $phoneNr,
+                "address" => $address
+            ]);
+
+            return sendResp(["success" => "Supplier added"], 201);
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+            return sendResp(["error" => "Connection error"], 500);
+        }
+    }
+}
+
 function CORS() {
     header("Access-Control-Allow-Origin: *");
     header("Access-Control-Allow-Headers: *");
@@ -15,21 +51,47 @@ function sendResp($data, $code) {
     exit();
 }
 
-$user = [
-    "log-in" => function($params) {
+class User {
+    public static function byEmail($email) {
         global $pdo;
-        $username = $params["username"] ?? null;
-        $password = $params["password"] ?? null;
-
-        if (!$username || !$password) return sendResp(["error" => "Missing attributes"], 400);
 
         try {
             $stmt = $pdo->prepare(
-                "SELECT * FROM projekt.test WHERE username = :username AND password = :password"
+                "SELECT * FROM projekt.user WHERE email = :email"
             );
 
             $stmt->execute([
-                "username" => $username,
+                "email" => $email
+            ]);
+
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$user) throw new Exception("User not found");
+
+            return $user;
+        } catch (Throwable $e) {
+            $msg = $e->getMessage();
+            if ($msg === "User not found") return sendResp(["error" => $msg], 404);
+
+            error_log($e->getMessage());
+            return sendResp(["error" => "Connection error"], 500);
+        }
+    }
+
+    public static function logIn($params) {
+        global $pdo;
+        $email = $params["email"] ?? null;
+        $password = $params["password"] ?? null;
+
+        if (!$email || !$password) return sendResp(["error" => "Missing attributes"], 400);
+
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT * FROM projekt.user WHERE email = :email AND password = :password"
+            );
+
+            $stmt->execute([
+                "email" => $email,
                 "password" => $password
             ]);
 
@@ -37,6 +99,7 @@ $user = [
 
             if (!$user) throw new Exception("User not found");
 
+            unset($user["password"]);
             return sendResp($user, 200);
         } catch (Throwable $e) {
             $msg = $e->getMessage();
@@ -46,25 +109,54 @@ $user = [
             error_log($e->getMessage());
             return sendResp(["error" => "Connection error"], 500);
         }
-    },
+    }
 
-    "register" => function($params) {
+    public static function register($input) {
         global $pdo;
-        $username = $params["username"] ?? null;
-        $password = $params["password"] ?? null;
+        $firstname = $input["firstname"] ?? null;
+        $lastname = $input["lastname"] ?? null;
+        $email = $input["email"] ?? null;
+        $address = $input["address"] ?? null;
+        $city = $input["city"] ?? null;
+        $country = $input["country"] ?? null;
+        $phoneNr = $input["phoneNr"] ?? null;
+        $password = $input["password"] ?? null;
 
-        if (!$username || !$password) return sendResp(["error" => "Missing attributes"], 400);
+        if (!$firstname || !$lastname || !$email || !$address || !$city || !$country || !$phoneNr || !$password) return sendResp(["error" => "Missing attributes"], 400);
 
         try {
             $stmt = $pdo->prepare(
-                "INSERT INTO projekt.test (username, password, admin) 
-                VALUES (:username, :password, :admin)"
+                "INSERT INTO projekt.user (
+                    firstname, 
+                    lastname,
+                    email,
+                    address,
+                    city,
+                    country,
+                    phone_nr,
+                    password 
+                ) 
+                VALUES (
+                    :firstname, 
+                    :lastname,
+                    :email,
+                    :address,
+                    :city,
+                    :country,
+                    :phone_nr,
+                    :password
+                )"
             );
 
             $stmt->execute([
-                "username" => $username,
-                "password" => $password,
-                "admin" => 0
+                "firstname" => $firstname,
+                "lastname" => $lastname,
+                "email" => $email,
+                "address" => $address,
+                "city" => $city,
+                "country" => $country,
+                "phone_nr" => $phoneNr,
+                "password" => $password
             ]);
 
             return sendResp(["success" => "User created"], 201);
@@ -77,4 +169,4 @@ $user = [
             return sendResp(["error" => "Connection error"], 500);
         }
     }
-];
+}

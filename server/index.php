@@ -11,19 +11,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 $url = parse_url($_SERVER["REQUEST_URI"], PHP_URL_PATH);
 $method = $_SERVER["REQUEST_METHOD"];
-$params = $_GET;
 
-switch ($url) {
-    case "/log-in":
-        $user["log-in"]($params);
+switch ($method) {
+    case "GET":
+        $params = $_GET;
+        switch ($url) {
+            case "/log-in":
+                User::logIn($params);
+                break;
+        }
         break;
 
-    case "/register":
-        $user["register"]($params);
-        break;
+    case "POST":
+        $input = json_decode(file_get_contents("php://input"), true);
+        switch ($url) {
+            case "/register":
+                User::register($input);
+                break;
+
+            case "/add/supplier":
+                Add::supplier($input);
+                break;
+        }
 
     default:
         sendResp(["error" => "Bad request"], 400);
         break;
 }
 
+sendResp(["error" => "Bad request"], 400);
