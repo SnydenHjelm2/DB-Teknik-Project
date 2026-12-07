@@ -25,14 +25,32 @@ const admin = {
         buttons: {
             add_product: document.querySelector("#admin-buttons .add-product"),
 
-            add_supplier: document.querySelector("#admin-buttons .add-supplier")
+            add_supplier: document.querySelector("#admin-buttons .add-supplier"),
+
+            edit_date: document.querySelector("#admin-buttons .edit-date"),
+
+            reset_date: document.querySelector("#admin-buttons .reset-date")
         },
 
         divs: {
             add_product: {
+                base_price: document.querySelector("#add-product .base-price"),
+
                 button: document.querySelector("#add-product button"),
 
-                parent: document.querySelector("#add-product")
+                code: document.querySelector("#add-product .code"),
+
+                name: document.querySelector("#add-product .name"),
+
+                parent: document.querySelector("#add-product"),
+
+                quantity: document.querySelector("#add-product .quantity"),
+
+                status: document.querySelector("#add-product .status"),
+
+                supplier: document.querySelector("#add-product .supplier"),
+
+                type: document.querySelector("#add-product .type")
             },
 
             add_supplier: {
@@ -47,6 +65,24 @@ const admin = {
                 phoneNr: document.querySelector("#add-supplier .phone-nr"),
 
                 status: document.querySelector("#add-supplier .status")
+            },
+
+            edit_date: {
+                button: document.querySelector("#edit-date button"),
+
+                date: document.querySelector("#edit-date .date"),
+
+                parent: document.querySelector("#edit-date"),
+
+                status: document.querySelector("#edit-date .status")
+            },
+
+            reset_date: {
+                button: document.querySelector("#reset-date button"),
+
+                parent: document.querySelector("#reset-date"),
+
+                status: document.querySelector("#reset-date .status")
             }
         },
 
@@ -68,12 +104,47 @@ const admin = {
     },
 
     methods: {
-        async add_supplier() {
+        async add_product() {
             const email = localStorage.getItem("email");
-            if (!email) {
-                admin.elements.divs.add_supplier.status.textContent = "No user logged in";
+            if (!email) return false;
+
+            let code = parseInt(admin.elements.divs.add_product.code.value);
+            let name = admin.elements.divs.add_product.name.value;
+            let type = admin.elements.divs.add_product.type.value;
+            let quantity = parseInt(admin.elements.divs.add_product.quantity.value);
+            let basePrice = parseInt(admin.elements.divs.add_product.base_price.value);
+            let supplier = admin.elements.divs.add_product.supplier.value;
+
+            if (!name || !type || !supplier) {
+                admin.elements.divs.add_product.status.textContent = "One or more fields empty";
                 return;
             }
+
+            if (!code || !quantity || !basePrice) {
+                admin.elements.divs.add_product.status.textContent = "Code, Quantity and Base Price must be Numbers";
+                return;
+            }
+
+            let result = await request.send("add/product", "POST", {
+                email: email,
+                code: code,
+                name: name,
+                type: type,
+                quantity: quantity,
+                basePrice: basePrice,
+                supplier: supplier
+            });
+
+            if (result.ok) {
+                admin.elements.divs.add_product.status.textContent = "Product successfully added!";
+            } else {
+                admin.elements.divs.add_product.status.textContent = `Error: ${result.reso.error}`;
+            }
+        },
+
+        async add_supplier() {
+            const email = localStorage.getItem("email");
+            if (!email) return false;
 
             const name = admin.elements.divs.add_supplier.name.value;
             const phoneNr = admin.elements.divs.add_supplier.phoneNr.value;
@@ -95,7 +166,20 @@ const admin = {
             } else {
                 admin.elements.divs.add_supplier.status.textContent = `Error: ${result.reso.error}`;
             }
-        }
+        },
+
+        edit_date() {
+            let dateValue = admin.elements.divs.edit_date.date.value;
+            dateValue = dateValue.split("-");
+            let result = date.set(dateValue[2], dateValue[1], dateValue[0]);
+            if (result) admin.elements.divs.edit_date.status.textContent = "Date set!";
+            else admin.elements.divs.edit_date.status.textContent = "Invalid date, date not edited";
+        },
+
+        reset_date() {
+            date.reset();
+            admin.elements.divs.reset_date.status.textContent = "Date reset!";
+        },
     }
 }
 

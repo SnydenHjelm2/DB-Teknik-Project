@@ -32,6 +32,10 @@ switch ($method) {
             case "/add/supplier":
                 Add::supplier($input);
                 break;
+
+            case "/add/product":
+                Add::product($input);
+                break;
         }
 
     default:

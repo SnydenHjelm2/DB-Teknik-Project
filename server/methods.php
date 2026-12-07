@@ -3,9 +3,48 @@
 require_once __DIR__ . "/connection.php";
 
 class Add {
+    public static function product($input) {
+        global $pdo;
+        $email = $input["email"] ?? null;
+        if (!$email) return sendResp(["error" => "Missing email attribute"], 400);
+        $user = User::byEmail($email);
+        if ($user["admin"] === 0) return sendResp(["error" => "User is not admin"], 401);
+
+        $code = $input["code"] ?? null;
+        $name = $input["name"] ?? null;
+        $type = $input["type"] ?? null;
+        $quantity = $input["quantity"] ?? null;
+        $basePrice = $input["basePrice"] ?? null;
+        $supplier = $input["supplier"] ?? null;
+
+        if (!$code || !$name || !$type || !$quantity || !$basePrice || !$supplier) return sendResp(["error" => "Missing attributes"], 400);
+
+        try {
+            $stmt = $pdo->prepare(
+                "INSERT INTO projekt.product (code, name, type, quantity, base_price, supplier)
+                VALUES (:code, :name, :type, :quantity, :base_price, :supplier)"
+            );
+
+            $stmt->execute([
+                "code" => $code,
+                "name" => $name,
+                "type" => $type,
+                "quantity" => $quantity,
+                "base_price" => $basePrice,
+                "supplier" => $supplier
+            ]);
+
+            return sendResp(["success" => "Product added"], 200);
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+            return sendResp(["error" => "Connection error"], 500);
+        }
+    }
+
     public static function supplier($input) {
         global $pdo;
         $email = $input["email"] ?? null;
+        if (!$email) return sendResp(["error" => "Missing email attribute"], 400);
         $user = User::byEmail($email);
         if ($user["admin"] === 0) return sendResp(["error" => "User is not admin"], 401);
 
@@ -44,7 +83,7 @@ function CORS() {
     header("Access-Control-Allow-Methods: *");
 }
 
-function sendResp($data, $code) {
+function sendResp($data, $code = 200) {
     header("Content-Type: application/json");
     http_response_code($code);
     echo json_encode($data);
