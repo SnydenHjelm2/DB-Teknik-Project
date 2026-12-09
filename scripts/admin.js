@@ -30,6 +30,8 @@ const admin = {
 
             edit_date: document.querySelector("#admin-buttons .edit-date"),
 
+            edit_quantity: document.querySelector("#admin-buttons .edit-quantity"),
+
             reset_date: document.querySelector("#admin-buttons .reset-date")
         },
 
@@ -87,6 +89,31 @@ const admin = {
                 parent: document.querySelector("#edit-date"),
 
                 status: document.querySelector("#edit-date .status")
+            },
+
+            edit_quantity: {
+                button: document.querySelector("#edit-quantity button"),
+
+                decrease: document.querySelector("#edit-quantity .decrease"),
+
+                increase: document.querySelector("#edit-quantity .increase"),
+
+                parent: document.querySelector("#edit-quantity"),
+
+                product: document.querySelector("#edit-quantity .product"),
+
+                async products() {
+                    let result = await request.send("products");
+
+                    for (let product of result.reso) {
+                        let o = document.createElement("option");
+                        o.value = product.id;
+                        o.textContent = `${product.product_name} (${product.product_code})`;
+                        this.product.appendChild(o);
+                    }
+                },
+
+                status: document.querySelector("#edit-quantity .status")
             },
 
             reset_date: {
@@ -188,11 +215,44 @@ const admin = {
 
         async edit_date() {
             let dateValue = admin.elements.divs.edit_date.date.value;
+            if (!dateValue) {
+                admin.elements.divs.edit_date.status.textContent = "No date set";
+                return;
+            }
             let result = await date.set(dateValue);
             if (result.ok) {
                 admin.elements.divs.edit_date.status.textContent = "Date changed";
             } else {
                 admin.elements.divs.edit_date.status.textContent = `Error: ${result.reso.error}`;
+            }
+        },
+
+        async edit_quantity() {
+            let product = parseInt(admin.elements.divs.edit_quantity.product.value);
+            let decrease = parseInt(admin.elements.divs.edit_quantity.decrease.value);
+            let increase = parseInt(admin.elements.divs.edit_quantity.increase.value);
+
+            if (!product) {
+                admin.elements.divs.edit_quantity.status.textContent = "One or more fields not set or not whole numbers";
+                return;
+            }
+
+            if (!decrease && !increase) {
+                admin.elements.divs.edit_quantity.status.textContent = "Atleast one of Decrease or Increase must be set";
+                return;
+            }
+
+            let result = await request.send("quantity", "POST", {
+                email: localStorage.getItem("email"),
+                product: product,
+                decrease: decrease,
+                increase: increase
+            });
+
+            if (result.ok) {
+                admin.elements.divs.edit_quantity.status.textContent = "Quantity changed";
+            } else {
+                admin.elements.divs.edit_quantity.status.textContent = `Error: ${result.reso.error}`;
             }
         },
 

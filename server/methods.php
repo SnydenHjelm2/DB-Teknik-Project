@@ -136,7 +136,7 @@ class Date {
             ]);
 
             return sendResp(["success" => "Application date updated"], 200);
-        } catch(Throwable $e) {
+        } catch (Throwable $e) {
             error_log($e->getMessage());
             return sendResp(["error" => "Connection error"], 500);
         }
@@ -147,6 +147,84 @@ function CORS() {
     header("Access-Control-Allow-Origin: *");
     header("Access-Control-Allow-Headers: *");
     header("Access-Control-Allow-Methods: *");
+}
+
+class Product {
+    public static function all() {
+        global $pdo;
+
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT * FROM projekt.product AS p
+                JOIN projekt.product_desc AS pd
+                ON p.product_desc_id = pd.id"
+            );
+
+            $stmt->execute();
+
+            $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return sendResp($products, 200);
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+            return sendResp(["error" => "Connection error"], 500);
+        }
+    }
+
+    public static function quantity($input) {
+        global $pdo;
+
+        $email = $input["email"] ?? null;
+        $product_id = $input["product"] ?? null;
+        $decrease = $input["decrease"] ?? null;
+        $increase = $input["increase"] ?? null;
+
+        if (!$email || !$product_id) return sendResp(["error" => "Missing attributes"], 400);
+        if ($decrease < 0 || $increase < 0) return sendResp(["error" => "Decrease or increase was a negative number"], 400);
+
+        $user = User::byEmail($email);
+        if ($user["admin"] === 0) return sendResp(["error" => "User is not admin"], 401);
+
+        try {
+            $pdo->beginTransaction();
+
+            if ($decrease) {
+                $stmt = $pdo->prepare(
+                    "UPDATE projekt.product
+                    SET quantity = quantity - :decrease
+                    WHERE id = :product_id
+                    AND quantity >= :decrease"
+                );
+
+                $stmt->execute([
+                    "decrease" => $decrease,
+                    "product_id" => $product_id
+                ]);
+
+                if ($stmt->rowCount() === 0) throw new Exception("Quantity went negative");
+            }
+
+            if ($increase) {
+                $stmt = $pdo->prepare(
+                    "UPDATE projekt.product
+                    SET quantity = quantity + :increase
+                    WHERE id = :product_id"
+                );
+
+                $stmt->execute([
+                    "increase" => $increase,
+                    "product_id" => $product_id
+                ]);
+            }
+
+            $pdo->commit();
+            return sendResp(["success" => "Quantities changed"]);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error_log($e->getMessage());
+            return sendResp(["error" => "Connection error"], 500);
+        }
+    }
 }
 
 function sendResp($data, $code = 200) {

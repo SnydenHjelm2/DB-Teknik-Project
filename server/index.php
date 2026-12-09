@@ -24,6 +24,10 @@ switch ($method) {
                 User::logIn($params);
                 break;
 
+            case "/products":
+                Product::all();
+                break;
+
             case "/suppliers":
                 Supplier::all();
                 break;
@@ -47,6 +51,10 @@ switch ($method) {
 
             case "/register":
                 User::register($input);
+                break;
+
+            case "/quantity":
+                Product::quantity($input);
                 break;
         }
 
