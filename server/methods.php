@@ -12,30 +12,48 @@ class Add {
 
         $code = $input["code"] ?? null;
         $name = $input["name"] ?? null;
-        $type = $input["type"] ?? null;
+        $desc = $input["desc"] ?? null;
         $quantity = $input["quantity"] ?? null;
         $basePrice = $input["basePrice"] ?? null;
         $supplier = $input["supplier"] ?? null;
 
-        if (!$code || !$name || !$type || !$quantity || !$basePrice || !$supplier) return sendResp(["error" => "Missing attributes"], 400);
+        if (!$code || !$name || !$desc || $quantity === null || $basePrice === null || !$supplier) return sendResp(["error" => "Missing attributes"], 400);
 
         try {
-            $stmt = $pdo->prepare(
-                "INSERT INTO projekt.product (code, name, type, quantity, base_price, supplier)
-                VALUES (:code, :name, :type, :quantity, :base_price, :supplier)"
+            $pdo->beginTransaction();
+
+            $prod_desc = $pdo->prepare(
+                "INSERT INTO projekt.product_desc (product_name, product_description, product_code)
+                VALUES (:name, :desc, :code)
+                RETURNING *"
             );
 
-            $stmt->execute([
+            $prod_desc->execute([
                 "code" => $code,
                 "name" => $name,
-                "type" => $type,
+                "desc" => $desc
+            ]);
+
+            $created = $prod_desc->fetch(PDO::FETCH_ASSOC);
+            $prod_desc_id = $created["id"];
+
+            $product = $pdo->prepare(
+                "INSERT INTO projekt.product (quantity, base_price, product_desc_id, supplier)
+                VALUES (:quantity, :base_price, :product_desc_id, :supplier)"
+            );
+
+            $product->execute([
                 "quantity" => $quantity,
                 "base_price" => $basePrice,
+                "product_desc_id" => $prod_desc_id,
                 "supplier" => $supplier
             ]);
 
+            $pdo->commit();
+
             return sendResp(["success" => "Product added"], 200);
         } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             error_log($e->getMessage());
             return sendResp(["error" => "Connection error"], 500);
         }
@@ -77,6 +95,54 @@ class Add {
     }
 }
 
+class Date {
+    public static function get() {
+        global $pdo;
+
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT * FROM projekt.application_date"
+            );
+
+            $stmt->execute();
+
+            $date = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            return sendResp($date, 200);
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+            return sendResp(["error" => "Connection error"], 500);
+        }
+    }
+
+    public static function set($input) {
+        global $pdo;
+
+        $email = $input["email"] ?? null;
+        $date = $input["date"] ?? null;
+        if (!$date || !$email) return sendResp(["error" => "Missing attributes"], 400);
+
+        $user = User::byEmail($email);
+        if ($user["admin"] === 0) return sendResp(["error" => "User is not admin"], 401);
+
+        try {
+            $stmt = $pdo->prepare(
+                "UPDATE projekt.application_date
+                SET date = :date"
+            );
+
+            $stmt->execute([
+                "date" => $date
+            ]);
+
+            return sendResp(["success" => "Application date updated"], 200);
+        } catch(Throwable $e) {
+            error_log($e->getMessage());
+            return sendResp(["error" => "Connection error"], 500);
+        }
+    }
+}
+
 function CORS() {
     header("Access-Control-Allow-Origin: *");
     header("Access-Control-Allow-Headers: *");
@@ -88,6 +154,27 @@ function sendResp($data, $code = 200) {
     http_response_code($code);
     echo json_encode($data);
     exit();
+}
+
+class Supplier {
+    public static function all() {
+        global $pdo;
+
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT * FROM projekt.supplier"
+            );
+
+            $stmt->execute();
+
+            $suppliers = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return sendResp($suppliers, 200);
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+            return sendResp(["error" => "Connection error"], 500);
+        }
+    }
 }
 
 class User {

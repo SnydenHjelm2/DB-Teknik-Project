@@ -16,8 +16,16 @@ switch ($method) {
     case "GET":
         $params = $_GET;
         switch ($url) {
+            case "/date":
+                Date::get();
+                break;
+
             case "/log-in":
                 User::logIn($params);
+                break;
+
+            case "/suppliers":
+                Supplier::all();
                 break;
         }
         break;
@@ -25,16 +33,20 @@ switch ($method) {
     case "POST":
         $input = json_decode(file_get_contents("php://input"), true);
         switch ($url) {
-            case "/register":
-                User::register($input);
-                break;
-
             case "/add/supplier":
                 Add::supplier($input);
                 break;
 
             case "/add/product":
                 Add::product($input);
+                break;
+
+            case "/date":
+                Date::set($input);
+                break;
+
+            case "/register":
+                User::register($input);
                 break;
         }
 

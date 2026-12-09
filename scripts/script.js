@@ -1,44 +1,28 @@
 const date = {
-    current: {},
+    current: "",
 
-    driver() {
-        const date = new Date();
-        this.current.day = date.getDate();
-        this.current.year = date.getFullYear();
-        this.current.month = date.getMonth();
-        this.current.string = date.toLocaleDateString();
+    async driver() {
+        let result = await request.send("date");
+        this.current = result.reso.date;
     },
 
-    reset() {
-        this.driver();
-    },
+    async set(date) {
+        let result = await request.send("date", "POST", {
+            date: date,
+            email: localStorage.getItem("email")
+        });
+        if (result.ok) await this.driver();
+        return result;
+    }
+}
 
-    rules(month) {
-        const big = [1, 3, 5, 7, 8, 10, 12];
-        const small = [4, 6, 9, 11];
+const drivers = {
+    async run() {
+        //Admin
+        await admin.elements.divs.add_product.suppliers();
 
-        if (big.includes(month)) return 31;
-
-        if (small.includes(month)) return 30;
-
-        return 29;
-    },
-
-    set(day, month, year = 2026) {
-        day = parseInt(day);
-        month = parseInt(month);
-        year = parseInt(year);
-
-        if (isNaN(day) || isNaN(month) || isNaN(year)) return false;
-        if (year < 2026) return false;
-        if (month < 1 || month > 12) return false;
-        if (day < 1 || day > this.rules(month)) return false;
-
-        this.current.day = day;
-        this.current.month = month;
-        this.current.year = year;
-        this.current.string = `${year}-${month}-${day}`;
-        return true;
+        //Date
+        await date.driver();
     }
 }
 
@@ -63,3 +47,4 @@ const request = {
 }
 
 date.driver();
+drivers.run();

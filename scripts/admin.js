@@ -1,6 +1,7 @@
 const admin = {
     driver() {
         this.elements.hideAll();
+        this.elements.empty();
         for (let key in this.elements.buttons) {
             this.elements.buttons[key].addEventListener("click", () => {
                 for (let b of document.querySelectorAll(".active")) {
@@ -40,6 +41,8 @@ const admin = {
 
                 code: document.querySelector("#add-product .code"),
 
+                desc: document.querySelector("#add-product .desc"),
+
                 name: document.querySelector("#add-product .name"),
 
                 parent: document.querySelector("#add-product"),
@@ -50,7 +53,16 @@ const admin = {
 
                 supplier: document.querySelector("#add-product .supplier"),
 
-                type: document.querySelector("#add-product .type")
+                async suppliers() {
+                    let result = await request.send("suppliers");
+
+                    for (let supplier of result.reso) {
+                        let o = document.createElement("option");
+                        o.value = supplier.supplier_name;
+                        o.textContent = supplier.supplier_name;
+                        this.supplier.appendChild(o);
+                    }
+                }
             },
 
             add_supplier: {
@@ -86,6 +98,12 @@ const admin = {
             }
         },
 
+        empty() {
+            for (let e of document.querySelectorAll("#admin div input")) {
+                e.value = "";
+            }
+        },
+
         hide(e) {
             e.style.display = "none";
         },
@@ -108,19 +126,19 @@ const admin = {
             const email = localStorage.getItem("email");
             if (!email) return false;
 
-            let code = parseInt(admin.elements.divs.add_product.code.value);
+            let code = admin.elements.divs.add_product.code.value;
             let name = admin.elements.divs.add_product.name.value;
-            let type = admin.elements.divs.add_product.type.value;
+            let desc = admin.elements.divs.add_product.desc.value;
             let quantity = parseInt(admin.elements.divs.add_product.quantity.value);
             let basePrice = parseInt(admin.elements.divs.add_product.base_price.value);
             let supplier = admin.elements.divs.add_product.supplier.value;
 
-            if (!name || !type || !supplier) {
+            if (!name || !supplier || !desc || !code) {
                 admin.elements.divs.add_product.status.textContent = "One or more fields empty";
                 return;
             }
 
-            if (!code || !quantity || !basePrice) {
+            if (!quantity || !basePrice) {
                 admin.elements.divs.add_product.status.textContent = "Code, Quantity and Base Price must be Numbers";
                 return;
             }
@@ -129,7 +147,7 @@ const admin = {
                 email: email,
                 code: code,
                 name: name,
-                type: type,
+                desc: desc,
                 quantity: quantity,
                 basePrice: basePrice,
                 supplier: supplier
@@ -168,17 +186,24 @@ const admin = {
             }
         },
 
-        edit_date() {
+        async edit_date() {
             let dateValue = admin.elements.divs.edit_date.date.value;
-            dateValue = dateValue.split("-");
-            let result = date.set(dateValue[2], dateValue[1], dateValue[0]);
-            if (result) admin.elements.divs.edit_date.status.textContent = "Date set!";
-            else admin.elements.divs.edit_date.status.textContent = "Invalid date, date not edited";
+            let result = await date.set(dateValue);
+            if (result.ok) {
+                admin.elements.divs.edit_date.status.textContent = "Date changed";
+            } else {
+                admin.elements.divs.edit_date.status.textContent = `Error: ${result.reso.error}`;
+            }
         },
 
-        reset_date() {
-            date.reset();
-            admin.elements.divs.reset_date.status.textContent = "Date reset!";
+        async reset_date() {
+            let currentDate = new Date();
+            let result = await date.set(currentDate.toLocaleDateString());
+            if (result.ok) {
+                admin.elements.divs.reset_date.status.textContent = "Date reset";
+            } else {
+                admin.elements.divs.reset_date.status.textContent = `Error: ${result.reso.error}`;
+            }
         },
     }
 }
