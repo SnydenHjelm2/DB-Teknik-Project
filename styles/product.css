@@ -1,0 +1,9 @@
+.product {
+    background-color: var(--bg);
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.product h4, .product p {
+    margin: 2.5px 0px;
+}

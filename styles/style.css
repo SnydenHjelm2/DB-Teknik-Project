@@ -1,3 +1,7 @@
+:root {
+    --bg: sandybrown;
+}
+
 * {
     box-sizing: border-box;
 }
@@ -35,7 +39,7 @@ button:hover {
     cursor: pointer;
 }
 
-header, #admin {
+header, #admin, #cart {
     display: flex;
     justify-content: space-around;
     flex-direction: column;
@@ -45,7 +49,7 @@ header, #admin {
     background-color: lightgray;
 }
 
-header div, #admin div {
+header div, #admin div, #cart > div {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
