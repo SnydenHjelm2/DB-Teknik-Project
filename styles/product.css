@@ -1,9 +1,9 @@
-.product {
+.product-card {
     background-color: var(--bg);
     padding: 10px;
     border-radius: 8px;
 }
 
-.product h4, .product p {
+.product-card h4, .product-card p {
     margin: 2.5px 0px;
 }

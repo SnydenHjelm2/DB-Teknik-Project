@@ -20,6 +20,10 @@ switch ($method) {
                 Date::get();
                 break;
 
+            case "/discounts":
+                Discount::all();
+                break;
+
             case "/log-in":
                 User::logIn($params);
                 break;
@@ -37,12 +41,20 @@ switch ($method) {
     case "POST":
         $input = json_decode(file_get_contents("php://input"), true);
         switch ($url) {
+            case "/add/discount":
+                Add::discount($input);
+                break;
+
             case "/add/supplier":
                 Add::supplier($input);
                 break;
 
             case "/add/product":
-                Add::product($input);
+                Product::add($input);
+                break;
+
+            case "/apply/discount":
+                Discount::apply($input);
                 break;
 
             case "/date":
@@ -55,6 +67,14 @@ switch ($method) {
 
             case "/quantity":
                 Product::quantity($input);
+                break;
+        }
+
+    case "DELETE":
+        $input = json_decode(file_get_contents("php://input"), true);
+        switch($url) {
+            case "/delete/product":
+                Product::delete($input);
                 break;
         }
 

@@ -3,62 +3,31 @@
 require_once __DIR__ . "/connection.php";
 
 class Add {
-    public static function product($input) {
+    public static function discount($input) {
         global $pdo;
+
         $email = $input["email"] ?? null;
-        if (!$email) return sendResp(["error" => "Missing email attribute"], 400);
-        $user = User::byEmail($email);
-        if ($user["admin"] === 0) return sendResp(["error" => "User is not admin"], 401);
-
         $code = $input["code"] ?? null;
-        $name = $input["name"] ?? null;
-        $desc = $input["desc"] ?? null;
-        $quantity = $input["quantity"] ?? null;
-        $basePrice = $input["basePrice"] ?? null;
-        $supplier = $input["supplier"] ?? null;
+        $reason = $input["reason"] ?? null;
 
-        if (!$code || !$name || !$desc || $quantity === null || $basePrice === null || !$supplier) return sendResp(["error" => "Missing attributes"], 400);
+        $user = User::isAdmin($email);
+        if (!$user) return sendResp(["error" => "User is not admin"], 401);
+        if (!$code || !$reason) return sendResp(["error" => "Missing attributes"], 400);
 
         try {
-            $pdo->beginTransaction();
-
-            $prod_desc = $pdo->prepare(
-                "INSERT INTO projekt.product_desc (product_name, product_description, product_code)
-                VALUES (:name, :desc, :code)
-                RETURNING *"
+            $stmt = $pdo->prepare(
+                "INSERT INTO projekt.discount(discount_code, discount_reason)
+                VALUES (:code, :reason)"
             );
+            $good = $stmt->execute(["code" => $code, "reason" => $reason]);
+            if (!$good) sendResp(["error" => "Discount not added"], 400);
 
-            $prod_desc->execute([
-                "code" => $code,
-                "name" => $name,
-                "desc" => $desc
-            ]);
-
-            $created = $prod_desc->fetch(PDO::FETCH_ASSOC);
-            $prod_desc_id = $created["id"];
-
-            $product = $pdo->prepare(
-                "INSERT INTO projekt.product (quantity, base_price, product_desc_id, supplier)
-                VALUES (:quantity, :base_price, :product_desc_id, :supplier)"
-            );
-
-            $product->execute([
-                "quantity" => $quantity,
-                "base_price" => $basePrice,
-                "product_desc_id" => $prod_desc_id,
-                "supplier" => $supplier
-            ]);
-
-            $pdo->commit();
-
-            return sendResp(["success" => "Product added"], 200);
+            return sendResp(["success" => "Discount added!"]);
         } catch (Throwable $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            error_log($e->getMessage());
-            return sendResp(["error" => "Connection error"], 500);
+            error($e);
         }
     }
-
+    
     public static function supplier($input) {
         global $pdo;
         $email = $input["email"] ?? null;
@@ -89,10 +58,15 @@ class Add {
 
             return sendResp(["success" => "Supplier added"], 201);
         } catch (Throwable $e) {
-            error_log($e->getMessage());
-            return sendResp(["error" => "Connection error"], 500);
+            error($e);
         }
     }
+}
+
+function CORS() {
+    header("Access-Control-Allow-Origin: *");
+    header("Access-Control-Allow-Headers: *");
+    header("Access-Control-Allow-Methods: *");
 }
 
 class Date {
@@ -111,7 +85,7 @@ class Date {
             return sendResp($date, 200);
         } catch (Throwable $e) {
             error_log($e->getMessage());
-            return sendResp(["error" => "Connection error"], 500);
+            return sendResp(["error" => $e->getMessage()], 500);
         }
     }
 
@@ -137,25 +111,165 @@ class Date {
 
             return sendResp(["success" => "Application date updated"], 200);
         } catch (Throwable $e) {
-            error_log($e->getMessage());
-            return sendResp(["error" => "Connection error"], 500);
+            error($e);
         }
     }
 }
 
-function CORS() {
-    header("Access-Control-Allow-Origin: *");
-    header("Access-Control-Allow-Headers: *");
-    header("Access-Control-Allow-Methods: *");
-}
-
-class Product {
+class Discount {
     public static function all() {
         global $pdo;
 
         try {
             $stmt = $pdo->prepare(
-                "SELECT * FROM projekt.product AS p
+                "SELECT * FROM projekt.discount"
+            );
+
+            $stmt->execute();
+
+            $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return sendResp($products, 200);
+        } catch (Throwable $e) {
+            error($e);
+        }
+    }
+
+    public static function apply($input) {
+        global $pdo;
+
+        $email = $input["email"] ?? null;
+        $user = User::isAdmin($email);
+        if (!$user) return sendResp(["error" => "User is not admin"], 401);
+
+        $products = $input["products"] ?? null;
+        $discount_code = $input["discount_code"] ?? null;
+        $start_date = $input["start_date"] ?? null;
+        $end_date = $input["end_date"] ?? null;
+        $percentage = $input["percentage"] ?? null;
+        if (!$products || !$discount_code || !$start_date || !$end_date || !$percentage) return sendResp(["error" => "Missing attrbutes"], 400);
+
+        try {
+            $pdo->beginTransaction();
+
+            $discount_period_stmt = $pdo->prepare(
+                "INSERT INTO projekt.discount_period(start_date, end_date, percentage, discount_code)
+                VALUES (:start_date, :end_date, :percentage, :discount_code)
+                RETURNING *"
+            );
+            $discount_period_stmt->execute([
+                "start_date" => $start_date,
+                "end_date" => $end_date,
+                "percentage" => $percentage,
+                "discount_code" => $discount_code
+            ]);
+            $created = $discount_period_stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$created) {
+                $pdo->rollBack();
+                return sendResp(["error" => "Discount period could not be added"], 400);
+            }
+            
+            foreach($products as $product) {
+                $product_discount_stmt = $pdo->prepare(
+                    "INSERT INTO projekt.product_discount(product_id, discount_period_id)
+                    VALUES (:product_id, :discount_period_id)"
+                );
+                $good = $product_discount_stmt->execute([
+                    "product_id" => $product,
+                    "discount_period_id" => $created["id"]
+                ]);
+
+                if (!$good) {
+                    $pdo->rollBack();
+                    return sendResp(["error" => "Connection could not be added"], 400);
+                }
+            }
+
+            $pdo->commit();
+            return sendResp(["success" => "Discount code applied!"]);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error($e);
+        }
+    }
+}
+
+function error($e) {
+    error_log($e->getMessage());
+    return sendResp(["error" => $e->getMessage()], 500);
+}
+
+class Product {
+    public static function add($input) {
+        global $pdo;
+        $email = $input["email"] ?? null;
+        if (!$email) return sendResp(["error" => "Missing email attribute"], 400);
+        $user = User::byEmail($email);
+        if ($user["admin"] === 0) return sendResp(["error" => "User is not admin"], 401);
+
+        $code = $input["code"] ?? null;
+        $name = $input["name"] ?? null;
+        $desc = $input["desc"] ?? null;
+        $quantity = $input["quantity"] ?? null;
+        $basePrice = $input["basePrice"] ?? null;
+        $supplier = $input["supplier"] ?? null;
+
+        if (!$code || !$name || !$desc || $quantity === null || $basePrice === null || !$supplier) return sendResp(["error" => "Missing attributes"], 400);
+
+        try {
+            $pdo->beginTransaction();
+
+            $prod_desc = $pdo->prepare(
+                "INSERT INTO projekt.product_desc (product_name, product_description)
+                VALUES (:name, :desc)
+                RETURNING *"
+            );
+
+            $prod_desc->execute([
+                "name" => $name,
+                "desc" => $desc
+            ]);
+
+            $created = $prod_desc->fetch(PDO::FETCH_ASSOC);
+            $prod_desc_id = $created["id"];
+
+            $product = $pdo->prepare(
+                "INSERT INTO projekt.product (quantity, base_price, product_desc_id, supplier, product_code)
+                VALUES (:quantity, :base_price, :product_desc_id, :supplier, :code)"
+            );
+
+            $product->execute([
+                "quantity" => $quantity,
+                "base_price" => $basePrice,
+                "product_desc_id" => $prod_desc_id,
+                "supplier" => $supplier,
+                "code" => $code
+            ]);
+
+            $pdo->commit();
+
+            return sendResp(["success" => "Product added"], 200);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error($e);
+        }
+    }
+
+    public static function all() {
+        global $pdo;
+
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT p.id AS product_id,
+                p.quantity AS quantity,
+                p.base_price AS base_price,
+                p.product_code as product_code,
+                p.supplier as supplier,
+                p.product_desc_id,
+                pd.id AS product_desc_id,
+                pd.product_name AS product_name,
+                pd.product_description as product_description
+                FROM projekt.product AS p
                 JOIN projekt.product_desc AS pd
                 ON p.product_desc_id = pd.id"
             );
@@ -166,8 +280,53 @@ class Product {
 
             return sendResp($products, 200);
         } catch (Throwable $e) {
-            error_log($e->getMessage());
-            return sendResp(["error" => "Connection error"], 500);
+            error($e);
+        }
+    }
+
+    public static function delete($input) {
+        global $pdo;
+
+        $email = $input["email"] ?? null;
+        $product_id = $input["product_id"] ?? null;
+        if (!$email || !$product_id) return sendResp(["error" => "Missing attributes"], 400);
+
+        $user = User::isAdmin($email);
+        if (!$user) return sendResp(["error" => "User is not admin"], 401);
+
+        try {
+            $pdo->beginTransaction();
+
+            $productStmt = $pdo->prepare("SELECT * FROM projekt.product WHERE id = :id");
+            $productStmt->execute(["id" => $product_id]);
+            $product = $productStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$product) {
+                $pdo->rollBack();
+                return sendResp(["error" => "Product does not exist"], 404);
+            }
+
+            $order_product_stmt = $pdo->prepare(
+                "SELECT 1 FROM projekt.order_product WHERE product_id = :id LIMIT 1"
+            );
+            $order_product_stmt->execute(["id" => $product_id]);
+            $order_product = $order_product_stmt->fetchAll(PDO::FETCH_ASSOC);
+            if (count($order_product) > 0) {
+                $pdo->rollBack();
+                return sendResp(["error" => "Product in order, cant be deleted"], 403);
+            }
+
+            $deleteProduct = $pdo->prepare("DELETE FROM projekt.product WHERE id = :id");
+            $deleteProduct->execute(["id" => $product_id]);
+            if ($deleteProduct->rowCount() === 0) {
+                $pdo->rollBack();
+                return sendResp(["error" => "No rows deleted"], 400);
+            }
+            $pdo->commit();
+
+            return sendResp(["success" => "Product deleted"]);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error($e);
         }
     }
 
@@ -221,8 +380,7 @@ class Product {
             return sendResp(["success" => "Quantities changed"]);
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
-            error_log($e->getMessage());
-            return sendResp(["error" => "Connection error"], 500);
+            error($e);
         }
     }
 }
@@ -249,8 +407,7 @@ class Supplier {
 
             return sendResp($suppliers, 200);
         } catch (Throwable $e) {
-            error_log($e->getMessage());
-            return sendResp(["error" => "Connection error"], 500);
+            error($e);
         }
     }
 }
@@ -276,9 +433,18 @@ class User {
         } catch (Throwable $e) {
             $msg = $e->getMessage();
             if ($msg === "User not found") return sendResp(["error" => $msg], 404);
+            error($e);
+        }
+    }
 
-            error_log($e->getMessage());
-            return sendResp(["error" => "Connection error"], 500);
+    public static function isAdmin($email) {
+        try {
+            $user = self::byEmail($email);
+            if ($user["admin"] === 1) return true;
+            else return false;
+        } catch (Throwable $e) {
+            if ($e->getMessage() === "User not found") return sendResp(["error" => $e->getMessage()], 404);
+            error($e);
         }
     }
 
@@ -309,9 +475,7 @@ class User {
             $msg = $e->getMessage();
             if ($msg === "User not found") return sendResp(["error" => $msg], 404);
             else if ($msg === "Missing attributes") return sendResp(["error" => $msg], 400);
-
-            error_log($e->getMessage());
-            return sendResp(["error" => "Connection error"], 500);
+            error($e);
         }
     }
 
@@ -368,9 +532,7 @@ class User {
             $msg = $e->getMessage();
             if ($msg === "User not found") return sendResp(["error" => $msg], 404);
             else if ($msg === "Missing attributes") return sendResp(["error" => $msg], 400);
-
-            error_log($e->getMessage());
-            return sendResp(["error" => "Connection error"], 500);
+            error($e);
         }
     }
 }

@@ -18,10 +18,6 @@ const date = {
 
 const drivers = {
     async run() {
-        //Admin
-        await admin.elements.divs.add_product.suppliers();
-        await admin.elements.divs.edit_quantity.products();
-
         //Date
         await date.driver();
     }

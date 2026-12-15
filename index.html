@@ -35,13 +35,16 @@
         </div>
     </header>
     <div id="admin">
-        <h2>Admin controlls</h2>
+        <h2>Admin controls</h2>
         <div id="admin-buttons">
             <button class="add-supplier">Add Supplier</button>   
             <button class="add-product">Add Product</button>   
             <button class="edit-date">Edit Date</button>   
             <button class="reset-date">Reset Date</button>   
             <button class="edit-quantity">Edit Quantity</button>  
+            <button class="delete-product">Delete Product</button>  
+            <button class="add-discount">Add Discount</button>  
+            <button class="apply-discount">Apply Discount</button>  
         </div>     
         <div id="add-supplier">
             <h3>Add a supplier</h3>
@@ -80,6 +83,30 @@
             <select class="product"></select>
             <input class="decrease" type="number" placeholder="Decrease...">
             <input class="increase" type="number" placeholder="Increase...">
+            <button>Submit</button>
+            <p class="status">...</p>
+        </div>
+        <div id="delete-product">
+            <h3>Delete a product</h3>
+            <select class="product"></select>
+            <button>Submit</button>
+            <p class="status">...</p>
+        </div>
+        <div id="add-discount">
+            <h3>Add a discount code</h3>
+            <input type="text" class="code" placeholder="Code...">
+            <input type="text" class="reason" placeholder="Reason...">
+            <button>Submit</button>
+            <p class="status">...</p>
+        </div>
+        <div id="apply-discount">
+            <h3>Add a discount code</h3>
+            <form></form>
+            <select class="discount"></select>
+            <input type="date" class="start-date">
+            <p>-</p>
+            <input type="date" class="end-date">
+            <input type="number" class="percentage">
             <button>Submit</button>
             <p class="status">...</p>
         </div>

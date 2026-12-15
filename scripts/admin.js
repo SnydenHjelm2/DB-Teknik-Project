@@ -1,9 +1,25 @@
 const admin = {
+    async discounts(parent) {
+        let result = await request.send("discounts");
+        parent.innerHTML = "";
+        let firstO = document.createElement("option");
+        firstO.textContent = "Select discount code";
+        firstO.value = "";
+        parent.appendChild(firstO);
+
+        for (let disount of result.reso) {
+            let o = document.createElement("option");
+            o.value = disount.discount_code;
+            o.textContent = disount.discount_code;
+            parent.appendChild(o);
+        }
+    },
+
     driver() {
         this.elements.hideAll();
         this.elements.empty();
         for (let key in this.elements.buttons) {
-            this.elements.buttons[key].addEventListener("click", () => {
+            this.elements.buttons[key].addEventListener("click", async () => {
                 for (let b of document.querySelectorAll(".active")) {
                     b.classList.remove("active");
                 }
@@ -11,6 +27,8 @@ const admin = {
                 this.elements.hideAll();
                 this.elements.buttons[key].classList.add("active");
                 this.elements.show(this.elements.divs[key].parent, "flex");
+
+                if (this.extra[key]) await this.extra[key]();
             });
         }
         this.elements.hide(this.elements.parent);
@@ -24,9 +42,15 @@ const admin = {
 
     elements: {
         buttons: {
+            add_discount: document.querySelector("#admin-buttons .add-discount"),
+
             add_product: document.querySelector("#admin-buttons .add-product"),
 
             add_supplier: document.querySelector("#admin-buttons .add-supplier"),
+
+            apply_discount: document.querySelector("#admin-buttons .apply-discount"),
+
+            delete_product: document.querySelector("#admin-buttons .delete-product"),
 
             edit_date: document.querySelector("#admin-buttons .edit-date"),
 
@@ -36,6 +60,18 @@ const admin = {
         },
 
         divs: {
+            add_discount: {
+                button: document.querySelector("#add-discount button"),
+
+                code: document.querySelector("#add-discount .code"),
+
+                parent: document.querySelector("#add-discount"),
+
+                reason: document.querySelector("#add-discount .reason"),
+
+                status: document.querySelector("#add-discount .status")
+            },
+
             add_product: {
                 base_price: document.querySelector("#add-product .base-price"),
 
@@ -53,18 +89,7 @@ const admin = {
 
                 status: document.querySelector("#add-product .status"),
 
-                supplier: document.querySelector("#add-product .supplier"),
-
-                async suppliers() {
-                    let result = await request.send("suppliers");
-
-                    for (let supplier of result.reso) {
-                        let o = document.createElement("option");
-                        o.value = supplier.supplier_name;
-                        o.textContent = supplier.supplier_name;
-                        this.supplier.appendChild(o);
-                    }
-                }
+                supplier: document.querySelector("#add-product .supplier")
             },
 
             add_supplier: {
@@ -80,6 +105,34 @@ const admin = {
 
                 status: document.querySelector("#add-supplier .status")
             },
+
+            apply_discount: {
+                button: document.querySelector("#apply-discount button"),
+
+                discount: document.querySelector("#apply-discount .discount"),
+
+                end_date: document.querySelector("#apply-discount .end-date"),
+
+                form: document.querySelector("#apply-discount form"),
+
+                parent: document.querySelector("#apply-discount"),
+
+                percentage: document.querySelector("#apply-discount .percentage"),
+
+                start_date: document.querySelector("#apply-discount .start-date"),
+
+                status: document.querySelector("#apply-discount .status")
+            },
+
+            delete_product: {
+                button: document.querySelector("#delete-product button"),
+
+                parent: document.querySelector("#delete-product"),
+
+                product: document.querySelector("#delete-product .product"),
+
+                status: document.querySelector("#delete-product .status")
+            },  
 
             edit_date: {
                 button: document.querySelector("#edit-date button"),
@@ -101,17 +154,6 @@ const admin = {
                 parent: document.querySelector("#edit-quantity"),
 
                 product: document.querySelector("#edit-quantity .product"),
-
-                async products() {
-                    let result = await request.send("products");
-
-                    for (let product of result.reso) {
-                        let o = document.createElement("option");
-                        o.value = product.id;
-                        o.textContent = `${product.product_name} (${product.product_code})`;
-                        this.product.appendChild(o);
-                    }
-                },
 
                 status: document.querySelector("#edit-quantity .status")
             },
@@ -148,7 +190,48 @@ const admin = {
         }
     },
 
+    extra: {
+        async add_product() {
+            await admin.suppliers(admin.elements.divs.add_product.supplier);
+        },
+
+        async apply_discount() {
+            await admin.products(admin.elements.divs.apply_discount.form, "checkbox");
+            await admin.discounts(admin.elements.divs.apply_discount.discount);
+        },
+
+        async delete_product() {
+            await admin.products(admin.elements.divs.delete_product.product, "select");
+        },
+
+        async edit_quantity() {
+            await admin.products(admin.elements.divs.edit_quantity.product, "select");
+        }
+    },
+
     methods: {
+        async add_discount() {
+            const email = localStorage.getItem("email");
+            if (!email) return false;
+
+            let code = admin.elements.divs.add_discount.code.value;
+            let reason = admin.elements.divs.add_discount.reason.value;
+            if (!code || !reason) {
+                admin.elements.divs.add_discount.status.textContent = "One or more fields empty";
+                return;
+            }
+            let result = await request.send("add/discount", "POST", {
+                email: email,
+                code: code,
+                reason: reason
+            });
+            if (result.ok) {
+                admin.elements.divs.add_discount.status.textContent = "Discount successfully added!";
+            } else {
+                admin.elements.divs.add_discount.status.textContent = `Error: ${result.reso.error}`;
+            }
+        },
+
         async add_product() {
             const email = localStorage.getItem("email");
             if (!email) return false;
@@ -158,14 +241,14 @@ const admin = {
             let desc = admin.elements.divs.add_product.desc.value;
             let quantity = parseInt(admin.elements.divs.add_product.quantity.value);
             let basePrice = parseInt(admin.elements.divs.add_product.base_price.value);
-            let supplier = admin.elements.divs.add_product.supplier.value;
+            let supplier = parseInt(admin.elements.divs.add_product.supplier.value);
 
-            if (!name || !supplier || !desc || !code) {
+            if (!name || !desc || !code) {
                 admin.elements.divs.add_product.status.textContent = "One or more fields empty";
                 return;
             }
 
-            if (!quantity || !basePrice) {
+            if (!quantity || !basePrice || !supplier) {
                 admin.elements.divs.add_product.status.textContent = "Code, Quantity and Base Price must be Numbers";
                 return;
             }
@@ -210,6 +293,59 @@ const admin = {
                 admin.elements.divs.add_supplier.status.textContent = "Supplier added!";
             } else {
                 admin.elements.divs.add_supplier.status.textContent = `Error: ${result.reso.error}`;
+            }
+        },
+
+        async apply_discount() {
+            let email = localStorage.getItem("email");
+            if (!email) return false;
+
+            let boxes = admin.elements.divs.apply_discount.form.querySelectorAll("input");
+            let checked = Array.from(boxes).filter(x => x.checked).map(y => parseInt(y.value));
+            if (checked.length === 0) {
+                admin.elements.divs.apply_discount.status.textContent = "No products chosen";
+                return;
+            }
+            
+            let discount = admin.elements.divs.apply_discount.discount.value;
+            let start_date = admin.elements.divs.apply_discount.start_date.value;
+            let end_date = admin.elements.divs.apply_discount.end_date.value;
+            let percentage = parseInt(admin.elements.divs.apply_discount.percentage.value);
+            if (!discount || !start_date || !end_date || !percentage) {
+                admin.elements.divs.apply_discount.status.textContent = "One or more fields empty";
+                return;
+            }
+
+            let result = await request.send("apply/discount", "POST", {
+                email: email,
+                products: checked,
+                discount_code: discount,
+                start_date: start_date,
+                end_date: end_date,
+                percentage: percentage
+            });
+            if (result.ok) {
+                admin.elements.divs.apply_discount.status.textContent = "Products added to discount";
+            } else {
+                admin.elements.divs.apply_discount.status.textContent = `Error: ${result.reso.error}`;
+            }
+        },
+
+        async delete_product() {
+            const product_id = parseInt(admin.elements.divs.delete_product.product.value);
+            if (isNaN(product_id)) {
+                admin.elements.divs.delete_product.status.textContent = "Product value not whole number";
+                return;
+            }
+            let result = await request.send(`delete/product`, "DELETE", {
+                email: localStorage.getItem("email"),
+                product_id: product_id
+            });
+            if (result.ok) {
+                admin.elements.divs.delete_product.status.textContent = "Product deleted";
+                await admin.products(admin.elements.divs.delete_product.product, "select");
+            } else {
+                admin.elements.divs.delete_product.status.textContent = `Error: ${result.reso.error}`;
             }
         },
 
@@ -265,6 +401,56 @@ const admin = {
                 admin.elements.divs.reset_date.status.textContent = `Error: ${result.reso.error}`;
             }
         },
+    },
+
+    async products(parent, type) {
+        let result = await request.send("products");
+        parent.innerHTML = "";
+        
+        switch (type) {
+            case "checkbox":
+                for (let product of result.reso) {
+                    let label = document.createElement("label");
+                    label.textContent = `${product.product_name} (${product.product_code})`;
+                    let box = document.createElement("input");
+                    box.type = "checkbox";
+                    box.classList.add("checkbox");
+                    box.value = product.product_id;
+                    parent.appendChild(box);
+                    parent.appendChild(label);
+                }
+                break;
+
+            case "select":
+                let firstO = document.createElement("option");
+                firstO.textContent = "Select product";
+                firstO.value = "";
+                parent.appendChild(firstO);
+
+                for (let product of result.reso) {
+                    let o = document.createElement("option");
+                    o.value = product.product_id;
+                    o.textContent = `${product.product_name} (${product.product_code})`;
+                    parent.appendChild(o);
+                }
+                break;
+        }
+    },
+
+    async suppliers(parent) {
+        let result = await request.send("suppliers");
+        parent.innerHTML = "";
+        let firstO = document.createElement("option");
+        firstO.textContent = "Select supplier";
+        firstO.value = "";
+        parent.appendChild(firstO);
+
+        for (let supplier of result.reso) {
+            let o = document.createElement("option");
+            o.value = supplier.id;
+            o.textContent = supplier.supplier_name;
+            parent.appendChild(o);
+        }
     }
 }
 
