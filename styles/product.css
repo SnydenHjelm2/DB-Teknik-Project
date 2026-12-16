@@ -1,4 +1,4 @@
-.product-card {
+.card {
     background-color: var(--bg);
     padding: 10px;
     border-radius: 8px;
@@ -7,6 +7,6 @@
     gap: 2.5px;
 }
 
-.product-card h4, .product-card p {
+.card h4, .card p {
     margin: 0px;
 }

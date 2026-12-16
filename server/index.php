@@ -32,6 +32,10 @@ switch ($method) {
                 User::logIn($params);
                 break;
 
+            case "/orders/unconfirmed":
+                Order::unconfirmed();
+                break;
+
             case "/products":
                 Product::all();
                 break;

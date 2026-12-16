@@ -254,6 +254,38 @@ function error($e) {
     return sendResp(["error" => $e->getMessage()], 500);
 }
 
+class Order {
+    public static function unconfirmed() {
+        global $pdo;
+
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT o.id AS order_id,
+                o.date AS date,
+                o.confirmed AS confirmed,
+                c.email AS placed_by,
+                op.amount AS amount,
+                op.discount AS discount,
+                op.price AS price,
+                p.id AS product_id,
+                pd.product_name AS product_name
+                FROM projekt.orders AS o
+                JOIN projekt.customer AS c ON c.email = o.placed_by
+                JOIN projekt.order_product AS op ON op.order_nr = o.id
+                JOIN projekt.product AS p ON p.id = op.product_id
+                JOIN projekt.product_desc AS pd ON pd.id = p.product_desc_id
+                WHERE o.confirmed = FALSE"
+            );
+            $stmt->execute();
+            $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return sendResp($orders);
+        } catch (Throwable $e) {
+            error($e);
+        }
+    }
+}
+
 class Product {
     public static function add($input) {
         global $pdo;
@@ -473,7 +505,7 @@ class User {
 
         try {
             $stmt = $pdo->prepare(
-                "SELECT * FROM projekt.user WHERE email = :email"
+                "SELECT * FROM projekt.customer WHERE email = :email"
             );
 
             $stmt->execute([
@@ -512,7 +544,7 @@ class User {
 
         try {
             $stmt = $pdo->prepare(
-                "SELECT * FROM projekt.user WHERE email = :email AND password = :password"
+                "SELECT * FROM projekt.customer WHERE email = :email AND password = :password"
             );
 
             $stmt->execute([
@@ -549,7 +581,7 @@ class User {
 
         try {
             $stmt = $pdo->prepare(
-                "INSERT INTO projekt.user (
+                "INSERT INTO projekt.customer (
                     firstname, 
                     lastname,
                     email,

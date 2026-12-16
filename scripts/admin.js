@@ -58,7 +58,9 @@ const admin = {
 
             edit_quantity: document.querySelector("#admin-buttons .edit-quantity"),
 
-            reset_date: document.querySelector("#admin-buttons .reset-date")
+            reset_date: document.querySelector("#admin-buttons .reset-date"),
+
+            unconfirmed_orders: document.querySelector("#admin-buttons .unconfirmed-orders")
         },
 
         divs: {
@@ -174,6 +176,14 @@ const admin = {
                 parent: document.querySelector("#reset-date"),
 
                 status: document.querySelector("#reset-date .status")
+            },
+
+            unconfirmed_orders: {
+                button: document.querySelector("#unconfirmed-orders button"),
+
+                orders: document.querySelector("#unconfirmed-orders .orders"),
+
+                parent: document.querySelector("#unconfirmed-orders")
             }
         },
 
@@ -227,7 +237,7 @@ const admin = {
                         if (obj.discount_code !== code) continue;
 
                         let product_card = document.createElement("div");
-                        product_card.classList.add("product-card");
+                        product_card.classList.add("card");
                         product_card.innerHTML = `
                             <h4>${obj.product_name} (${obj.product_code})</h4>
                             <p>${obj.product_description}</p>
@@ -244,6 +254,16 @@ const admin = {
 
         async edit_quantity() {
             await admin.products(admin.elements.divs.edit_quantity.product, "select");
+        },
+
+        async unconfirmed_orders() {
+            let result = await request.send("orders/unconfirmed");
+            if (result.ok) {
+                admin.elements.divs.unconfirmed_orders.orders.innerHTML = "";
+                //Fix order display
+                //NOTE: ITEMS IN result.reso ARE PRODUCTS PART OF A ORDER, NOT A SINGULAR order
+                //Maybe add an order with 2 products to test?
+            }
         }
     },
 
