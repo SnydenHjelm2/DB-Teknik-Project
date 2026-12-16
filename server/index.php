@@ -24,6 +24,10 @@ switch ($method) {
                 Discount::all();
                 break;
 
+            case "/discounts/history":
+                Discount::history();
+                break;
+
             case "/log-in":
                 User::logIn($params);
                 break;

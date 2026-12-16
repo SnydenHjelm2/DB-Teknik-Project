@@ -52,6 +52,8 @@ const admin = {
 
             delete_product: document.querySelector("#admin-buttons .delete-product"),
 
+            discount_history: document.querySelector("#admin-buttons .discount-history"),
+
             edit_date: document.querySelector("#admin-buttons .edit-date"),
 
             edit_quantity: document.querySelector("#admin-buttons .edit-quantity"),
@@ -134,6 +136,14 @@ const admin = {
                 status: document.querySelector("#delete-product .status")
             },  
 
+            discount_history: {
+                button: document.querySelector("#discount-history button"),
+
+                parent: document.querySelector("#discount-history"),
+
+                products: document.querySelector("#discount-history .products")
+            },
+
             edit_date: {
                 button: document.querySelector("#edit-date button"),
 
@@ -202,6 +212,34 @@ const admin = {
 
         async delete_product() {
             await admin.products(admin.elements.divs.delete_product.product, "select");
+        },
+
+        async discount_history() {
+            let result = await request.send("discounts/history");
+            if (result.ok) {
+                admin.elements.divs.discount_history.products.innerHTML = "";
+                let discount = result.reso.map(x => x.discount_code).reduce((acc, curr) => {
+                    if (!acc.includes(curr)) acc.push(curr);
+                    return acc;
+                }, []);
+                for (let code of discount) {
+                    for (let obj of result.reso) {
+                        if (obj.discount_code !== code) continue;
+
+                        let product_card = document.createElement("div");
+                        product_card.classList.add("product-card");
+                        product_card.innerHTML = `
+                            <h4>${obj.product_name} (${obj.product_code})</h4>
+                            <p>${obj.product_description}</p>
+                            <p>Discount code: ${code}</p>
+                            <p>${obj.start_date} - ${obj.end_date}</p>
+                            <p>${obj.percentage}% off</p>
+                            <p>Final price: ${percentage(obj.base_price, obj.percentage)}</p>
+                        `;
+                        admin.elements.divs.discount_history.products.appendChild(product_card);
+                    }
+                }
+            }
         },
 
         async edit_quantity() {
@@ -347,6 +385,10 @@ const admin = {
             } else {
                 admin.elements.divs.delete_product.status.textContent = `Error: ${result.reso.error}`;
             }
+        },
+
+        async discount_history() {
+            await admin.extra.discount_history();
         },
 
         async edit_date() {

@@ -23,6 +23,10 @@ const drivers = {
     }
 }
 
+const percentage = (price, percent) => {
+    return price * (1 - percent / 100);
+}
+
 const request = {
     async send(endpoint, method = "GET", body = null) {
         let options = {

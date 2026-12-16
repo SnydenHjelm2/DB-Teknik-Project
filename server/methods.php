@@ -32,8 +32,8 @@ class Add {
         global $pdo;
         $email = $input["email"] ?? null;
         if (!$email) return sendResp(["error" => "Missing email attribute"], 400);
-        $user = User::byEmail($email);
-        if ($user["admin"] === 0) return sendResp(["error" => "User is not admin"], 401);
+        $user = User::isAdmin($email);
+        if (!$user) return sendResp(["error" => "User is not admin"], 401);
 
         $name = $input["name"];
         $phoneNr = $input["phoneNr"];
@@ -96,8 +96,8 @@ class Date {
         $date = $input["date"] ?? null;
         if (!$date || !$email) return sendResp(["error" => "Missing attributes"], 400);
 
-        $user = User::byEmail($email);
-        if ($user["admin"] === 0) return sendResp(["error" => "User is not admin"], 401);
+        $user = User::isAdmin($email);
+        if (!$user) return sendResp(["error" => "User is not admin"], 401);
 
         try {
             $stmt = $pdo->prepare(
@@ -152,6 +152,29 @@ class Discount {
         try {
             $pdo->beginTransaction();
 
+            foreach($products as $product) {
+                $stmt = $pdo->prepare(
+                    "SELECT p.id AS product_id
+                    FROM projekt.product AS p
+                    JOIN projekt.product_discount AS pd ON pd.product_id = p.id
+                    JOIN projekt.discount_period AS dp ON dp.id = pd.discount_period_id
+                    WHERE p.id = :product_id
+                    AND dp.start_date <= :new_end_date
+                    AND dp.end_date >= :new_start_date"
+                );
+
+                $stmt->execute([
+                    "product_id" => $product,
+                    "new_start_date" => $start_date,
+                    "new_end_date" => $end_date
+                ]);
+
+                if ($stmt->fetch()) {
+                    $pdo->rollBack();
+                    return sendResp(["error" => "One or more products already applied to discount during that period"], 409);
+                }
+            }
+
             $discount_period_stmt = $pdo->prepare(
                 "INSERT INTO projekt.discount_period(start_date, end_date, percentage, discount_code)
                 VALUES (:start_date, :end_date, :percentage, :discount_code)
@@ -192,6 +215,38 @@ class Discount {
             error($e);
         }
     }
+
+    public static function history() {
+        global $pdo;
+
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT d.discount_code AS discount_code,
+                d.discount_reason AS discount_reason,
+                dp.start_date AS start_date,
+                dp.end_date AS end_date,
+                dp.percentage AS percentage,
+                p.id AS product_id,
+                p.quantity AS quantity,
+                p.base_price AS base_price,
+                p.supplier AS supplier,
+                p.product_code AS product_code,
+                pd.product_name AS product_name,
+                pd.product_description AS product_description
+                FROM projekt.discount AS d
+                JOIN projekt.discount_period as dp ON d.discount_code = dp.discount_code
+                JOIN projekt.product_discount AS conn ON dp.id = conn.discount_period_id
+                JOIN projekt.product AS p ON conn.product_id = p.id
+                JOIN projekt.product_desc AS pd ON p.product_desc_id = pd.id"
+            );
+            $stmt->execute();
+            $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return sendResp($result);
+        } catch (Throwable $e) {
+            error($e);
+        }
+    }
 }
 
 function error($e) {
@@ -204,8 +259,8 @@ class Product {
         global $pdo;
         $email = $input["email"] ?? null;
         if (!$email) return sendResp(["error" => "Missing email attribute"], 400);
-        $user = User::byEmail($email);
-        if ($user["admin"] === 0) return sendResp(["error" => "User is not admin"], 401);
+        $user = User::isAdmin($email);
+        if (!$user) return sendResp(["error" => "User is not admin"], 401);
 
         $code = $input["code"] ?? null;
         $name = $input["name"] ?? null;
@@ -341,8 +396,8 @@ class Product {
         if (!$email || !$product_id) return sendResp(["error" => "Missing attributes"], 400);
         if ($decrease < 0 || $increase < 0) return sendResp(["error" => "Decrease or increase was a negative number"], 400);
 
-        $user = User::byEmail($email);
-        if ($user["admin"] === 0) return sendResp(["error" => "User is not admin"], 401);
+        $user = User::isAdmin($email);
+        if (!$user) return sendResp(["error" => "User is not admin"], 401);
 
         try {
             $pdo->beginTransaction();
@@ -440,7 +495,7 @@ class User {
     public static function isAdmin($email) {
         try {
             $user = self::byEmail($email);
-            if ($user["admin"] === 1) return true;
+            if ($user["admin"] === true || $user["admin"] === "t") return true;
             else return false;
         } catch (Throwable $e) {
             if ($e->getMessage() === "User not found") return sendResp(["error" => $e->getMessage()], 404);
