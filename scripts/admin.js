@@ -48,6 +48,8 @@ const admin = {
 
             add_supplier: document.querySelector("#admin-buttons .add-supplier"),
 
+            all_products: document.querySelector("#admin-buttons .all-products"),
+
             apply_discount: document.querySelector("#admin-buttons .apply-discount"),
 
             delete_product: document.querySelector("#admin-buttons .delete-product"),
@@ -57,6 +59,8 @@ const admin = {
             edit_date: document.querySelector("#admin-buttons .edit-date"),
 
             edit_quantity: document.querySelector("#admin-buttons .edit-quantity"),
+
+            most_ordered: document.querySelector("#admin-buttons .most-ordered"),
 
             reset_date: document.querySelector("#admin-buttons .reset-date"),
 
@@ -110,6 +114,22 @@ const admin = {
                 status: document.querySelector("#add-supplier .status")
             },
 
+            all_products: {
+                code: document.querySelector("#all-products .search .name"),
+
+                button: document.querySelector("#all-products button"),
+
+                name: document.querySelector("#all-products .search .name"),
+
+                parent: document.querySelector("#all-products"),
+
+                products: document.querySelector("#all-products .products"),
+
+                status: document.querySelector("#all-products .status"),
+
+                supplier: document.querySelector("#all-products .search .supplier")
+            },
+
             apply_discount: {
                 button: document.querySelector("#apply-discount button"),
 
@@ -143,7 +163,9 @@ const admin = {
 
                 parent: document.querySelector("#discount-history"),
 
-                products: document.querySelector("#discount-history .products")
+                products: document.querySelector("#discount-history .products"),
+
+                status: document.querySelector("#discount-history .status")
             },
 
             edit_date: {
@@ -170,6 +192,16 @@ const admin = {
                 status: document.querySelector("#edit-quantity .status")
             },
 
+            most_ordered: {
+                button: document.querySelector("#most-ordered button"),
+
+                months: document.querySelector("#most-ordered .months"),
+
+                parent: document.querySelector("#most-ordered"),
+
+                status: document.querySelector("#most-ordered .status")
+            },
+
             reset_date: {
                 button: document.querySelector("#reset-date button"),
 
@@ -183,7 +215,9 @@ const admin = {
 
                 orders: document.querySelector("#unconfirmed-orders .orders"),
 
-                parent: document.querySelector("#unconfirmed-orders")
+                parent: document.querySelector("#unconfirmed-orders"),
+
+                status: document.querySelector("#unconfirmed-orders .status")
             }
         },
 
@@ -213,6 +247,27 @@ const admin = {
     extra: {
         async add_product() {
             await admin.suppliers(admin.elements.divs.add_product.supplier);
+        },
+
+        async all_products() {
+            let result = await request.send("products");
+            if (result.ok) {
+                admin.elements.divs.all_products.products.innerHTML = "";
+                for (let product of result.reso) {
+                    let div = document.createElement("div");
+                    div.classList.add("card");
+                    div.innerHTML = `
+                        <h4>${product.product_name} (${product.product_code})</h4>
+                        <p>${product.product_description}</p>
+                        <p>Supplier: ${product.supplier}</p>
+                        <p>Quantity: ${product.quantity}</p>
+                        <p>Base price: ${product.base_price}</p>
+                    `;
+                    admin.elements.divs.all_products.products.appendChild(div);
+                }
+            } else {
+                admin.elements.divs.all_products.status.textContent = `Error: ${result.reso.error}`;
+            }
         },
 
         async apply_discount() {
@@ -249,6 +304,8 @@ const admin = {
                         admin.elements.divs.discount_history.products.appendChild(product_card);
                     }
                 }
+            } else {
+                admin.elements.divs.discount_history.status.textContent = `Error: ${result.reso.error}`;
             }
         },
 
@@ -256,13 +313,96 @@ const admin = {
             await admin.products(admin.elements.divs.edit_quantity.product, "select");
         },
 
+        async most_ordered() {
+            let result = await request.send("orders");
+            if (result.ok) {
+                admin.elements.divs.most_ordered.months.innerHTML = "";
+                let months = result.reso.map(x => x.date.split(" ")[0]).reduce((acc, curr) => {
+                let month = `${curr.split("-")[0]}-${curr.split("-")[1]}`;
+                if (!acc.includes(month)) acc.push(month);
+                    return acc;
+                }, []);
+                months = months.sort((a, b) =>  b.localeCompare(a));
+            
+                for (let month of months) {
+                    let products = result.reso.filter(x => x.date.includes(month));
+                    let product_ids = products.map(x => x.product_id).reduce((acc, curr) => {
+                        if (!acc.includes(curr)) acc.push(curr);
+                        return acc;
+                    }, []);
+                
+                    let div = document.createElement("div");
+                    div.classList.add("card");
+                    div.innerHTML = `<h4>Month: ${month}</h4>`;
+
+                    for (let id of product_ids) {
+                        let product = products.filter(x => x.product_id === id);
+                        let total_amount = product.map(x => x.amount).reduce((acc, curr) => {
+                            return acc + curr
+                        });
+                        let p = document.createElement("p");
+                        p.textContent = `${product[0].product_name} (${product[0].product_code}): ${total_amount}`;
+                        div.appendChild(p);
+                    }
+                    admin.elements.divs.most_ordered.months.appendChild(div);
+                }
+            } else {
+                admin.elements.divs.most_ordered.status.textContent = `Error: ${result.reso.error}`;
+            }
+        },
+
         async unconfirmed_orders() {
             let result = await request.send("orders/unconfirmed");
             if (result.ok) {
                 admin.elements.divs.unconfirmed_orders.orders.innerHTML = "";
-                //Fix order display
-                //NOTE: ITEMS IN result.reso ARE PRODUCTS PART OF A ORDER, NOT A SINGULAR order
-                //Maybe add an order with 2 products to test?
+                const order_ids = result.reso.map(x => x.order_id).reduce((acc, curr) => {
+                    if (!acc.includes(curr)) acc.push(curr);
+                    return acc;
+                }, []);
+                
+                for (let id of order_ids) {
+                    let products = result.reso.filter(x => x.order_id === id);
+                    let order = document.createElement("div");
+                    order.classList.add("card");
+                    order.innerHTML = `
+                        <h4>Order Nr: ${id}</h4>
+                        <p>Placed by: ${products[0].placed_by}</p>
+                        <p>Date placed: ${products[0].date}</p>
+                        <p>Discount code applied: ${products[0].discount}</p>
+                    `;
+
+                    let price = document.createElement("p");
+                    price.textContent = `Final Price: ${products.map(x => x.price).reduce((acc, curr) => {
+                        return parseFloat(acc) + parseFloat(curr);
+                    }, 0)}`;
+                    order.appendChild(price);
+
+                    let product_count = document.createElement("p");
+                    product_count.textContent = `Total product amount (unique): ${products.map(x => x.amount).reduce((acc, curr) => {
+                        return acc + curr;
+                    }, 0)} (${products.length})`;
+                    order.appendChild(product_count);
+
+                    admin.elements.divs.unconfirmed_orders.orders.appendChild(order);
+
+                    order.innerHTML += `<button order-id="${id}">Confirm</button>`;
+                    order.querySelector("button").addEventListener("click", async (e) => {
+                        const order_id = parseInt(e.target.getAttribute("order-id"));
+                        let result = await request.send("orders/confirm", "POST", {
+                            email: localStorage.getItem("email"),
+                            order_id: order_id
+                        });
+                        if (!result.ok) {
+                            admin.elements.divs.unconfirmed_orders.status.textContent = `Error: ${result.reso.error}`;
+                            return;
+                        }
+
+                        admin.elements.divs.unconfirmed_orders.status.textContent = `Order confirmed!`;
+                        await admin.extra.unconfirmed_orders();
+                    });
+                }
+            } else {
+                admin.elements.divs.unconfirmed_orders.status.textContent = `Error: ${result.reso.error}`;
             }
         }
     },
@@ -409,6 +549,7 @@ const admin = {
 
         async discount_history() {
             await admin.extra.discount_history();
+            admin.elements.divs.discount_history.status.textContent = "Updated!";
         },
 
         async edit_date() {
@@ -454,6 +595,11 @@ const admin = {
             }
         },
 
+        async most_ordered() {
+            await admin.extra.most_ordered();
+            admin.elements.divs.most_ordered.status.textContent = "Updated!";
+        },
+
         async reset_date() {
             let currentDate = new Date();
             let result = await date.set(currentDate.toLocaleDateString());
@@ -463,6 +609,11 @@ const admin = {
                 admin.elements.divs.reset_date.status.textContent = `Error: ${result.reso.error}`;
             }
         },
+
+        async unconfirmed_orders() {
+            await admin.extra.unconfirmed_orders();
+            admin.elements.divs.unconfirmed_orders.status.textContent = "Updated!";
+        }
     },
 
     async products(parent, type) {

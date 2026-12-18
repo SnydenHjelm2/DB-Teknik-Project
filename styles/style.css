@@ -14,6 +14,11 @@
     margin: 0;
 }
 
+#all-products, #apply-discount, #discount-history, #most-ordered, #unconfirmed-orders {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
 .active {
     border: 2px solid black;
 }
@@ -37,6 +42,19 @@ button:active {
 button:hover {
     transform: scale(1.1);
     cursor: pointer;
+}
+
+.card {
+    background-color: var(--bg);
+    padding: 10px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2.5px;
+}
+
+.card h4, .card p {
+    margin: 0px;
 }
 
 header, #admin, #cart {

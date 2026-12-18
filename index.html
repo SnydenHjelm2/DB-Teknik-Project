@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>schop</title>
     <link rel="stylesheet" href="styles/style.css">
-    <link rel="stylesheet" href="styles/product.css">
 </head>
 <body>
     <header>
@@ -47,6 +46,8 @@
             <button class="apply-discount">Apply Discount</button>  
             <button class="discount-history">Discount History</button>  
             <button class="unconfirmed-orders">Unconfirmed Orders</button>  
+            <button class="most-ordered">Most Ordered</button>  
+            <button class="all-products">All Products</button>  
         </div>     
         <div id="add-supplier">
             <h3>Add a supplier</h3>
@@ -105,10 +106,11 @@
             <h3>Apply discount to product(s)</h3>
             <form></form>
             <select class="discount"></select>
+            <p>Start Date:</p>
             <input type="date" class="start-date">
-            <p>-</p>
+            <p>End Date:</p>
             <input type="date" class="end-date">
-            <input type="number" class="percentage">
+            <input type="number" class="percentage" placeholder="Percentage...">
             <button>Submit</button>
             <p class="status">...</p>
         </div>
@@ -116,11 +118,30 @@
             <h3>Discount History</h3>
             <button>Update</button>
             <div class="products"></div>
+            <p class="status">...</p>
         </div>
         <div id="unconfirmed-orders">
             <h3>Unconfirmed Orders</h3>
             <button>Update</button>
             <div class="orders"></div>
+            <p class="status">...</p>
+        </div>
+        <div id="most-ordered">
+            <h3>Most ordered products (per month)</h3>
+            <button>Update</button>
+            <div class="months"></div>
+            <p class="status">...</p>
+        </div>
+        <div id="all-products">
+            <h3>See all products</h3>
+            <div class="search">
+                <input class="name" type="text" placeholder="Product name...">
+                <input class="code" type="text" placeholder="Product code...">
+                <input class="supplier" type="text" placeholder="Product supplier...">
+            </div>
+            <button>Search</button>
+            <p class="status">...</p>
+            <div class="products"></div>
         </div>
     </div>
     <div id="cart">

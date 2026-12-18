@@ -22,11 +22,12 @@ $pwd = $env["DB_PASSWORD"];
 try {
     $pdo = new PDO(
         "pgsql:host=$host;port=$port;dbname=$dbname",
-        "$user",
-        "$pwd"
+        $user,
+        $pwd
     );
 
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->setAttribute(PDO::ATTR_STRINGIFY_FETCHES, false);
 
 } catch (PDOException $e) {
     die("Connection failed: " . $e->getMessage());

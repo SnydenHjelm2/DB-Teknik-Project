@@ -44,6 +44,10 @@ For this server you can use any port of your choosing. Port 8000 is reserved for
 
 You should now be able to visit http://localhost:8001 (or whatever port you chose) in any web broswer and see the project.
 
+# DB Credentials (env file)
+
+I used a env.json file for my DB credentials (easiest way with PHP). env-example.json includes all the variables necessary to run the project. Copy this file and rename it to "env.json" and fill it with the DB credentials. 
+
 # Admin login
 
 To log in to the admin-user use:

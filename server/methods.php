@@ -255,6 +255,57 @@ function error($e) {
 }
 
 class Order {
+    public static function all() {
+        global $pdo;
+
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT o.id AS order_id,
+                o.date AS date,
+                o.confirmed AS confirmed,
+                op.amount AS amount,
+                p.id AS product_id,
+                p.product_code AS product_code,
+                p.quantity AS quantity,
+                pd.product_name AS product_name,
+                pd.product_description AS product_description
+                FROM projekt.orders AS o
+                JOIN projekt.order_product AS op ON op.order_nr = o.id
+                JOIN projekt.product AS p ON p.id = op.product_id
+                JOIN projekt.product_desc AS pd ON p.product_desc_id = pd.id"
+            );
+            $stmt->execute();
+            $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            return sendResp($orders);
+        } catch (Throwable $e) {
+            error($e);
+        }
+    }
+
+    public static function confirm($input) {
+        global $pdo;
+
+        $email = $input["email"] ?? null;
+        $order_id = $input["order_id"] ?? null;
+        $user = User::isAdmin($email);
+        if (!$user) return sendResp(["error" => "User is not admin"], 401);
+        if ($order_id === null) return sendResp(["error" => "Missing attributes"], 400);
+
+        try {
+            $stmt = $pdo->prepare(
+                "UPDATE projekt.orders
+                SET confirmed = TRUE
+                WHERE id = :order_id"
+            );
+
+            $stmt->execute(["order_id" => $order_id]);
+
+            return sendResp(["success" => "Order confirmed!"]);
+        } catch (Throwable $e) {
+            error($e);
+        }
+    }
+
     public static function unconfirmed() {
         global $pdo;
 
@@ -350,15 +401,13 @@ class Product {
                 "SELECT p.id AS product_id,
                 p.quantity AS quantity,
                 p.base_price AS base_price,
-                p.product_code as product_code,
-                p.supplier as supplier,
-                p.product_desc_id,
-                pd.id AS product_desc_id,
+                p.product_code AS product_code,
                 pd.product_name AS product_name,
-                pd.product_description as product_description
+                pd.product_description AS product_description,
+                s.supplier_name AS supplier
                 FROM projekt.product AS p
-                JOIN projekt.product_desc AS pd
-                ON p.product_desc_id = pd.id"
+                JOIN projekt.product_desc AS pd ON p.product_desc_id = pd.id
+                JOIN projekt.supplier AS s ON p.supplier = s.id"
             );
 
             $stmt->execute();

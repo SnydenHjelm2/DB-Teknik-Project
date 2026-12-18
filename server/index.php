@@ -32,6 +32,10 @@ switch ($method) {
                 User::logIn($params);
                 break;
 
+            case "/orders":
+                Order::all();
+                break;
+
             case "/orders/unconfirmed":
                 Order::unconfirmed();
                 break;
@@ -67,6 +71,10 @@ switch ($method) {
 
             case "/date":
                 Date::set($input);
+                break;
+
+            case "/orders/confirm":
+                Order::confirm($input);
                 break;
 
             case "/register":

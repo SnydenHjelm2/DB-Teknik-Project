@@ -106,7 +106,7 @@ const account = {
     },
 
     async logIn() {
-        const email = this.elements.log_in.email.value;
+        const email = this.elements.log_in.email.value + "@example.com"; //TEMP DURING DEVELOPMENT
         const pwd = this.elements.log_in.pwd.value;
         if (!email || !pwd) {
             this.elements.log_in.status.textContent = "Error: One or more fields empty";
