@@ -2,16 +2,32 @@ const date = {
     current: "",
 
     async driver() {
-        let result = await request.send("date");
-        this.current = result.reso.date;
+        let date = new Date();
+        this.current = date.toLocaleDateString("se-SE");
+        await this.set(date.toLocaleDateString("se-SE"), "admin@example.com");
     },
 
-    async set(date) {
-        let result = await request.send("date", "POST", {
-            date: date,
-            email: localStorage.getItem("email")
-        });
-        if (result.ok) await this.driver();
+    async get() {
+        return this.current;
+    },
+
+    async set(date, email) {
+        let options = {
+            date: date
+        }
+        if (localStorage.getItem("email")) {
+            options.email = localStorage.getItem("email")
+        } else {
+            options.email = email;
+        }
+
+        let result = await request.send("date", "POST", options);
+        if (result.ok) {
+            let date = await request.send("date")
+            this.current = date.reso.date;
+            await products.driver();
+        }
+
         return result;
     }
 }
@@ -47,18 +63,4 @@ const request = {
     }
 }
 
-const search = async (params) => {
-    let endpoint = "products/search?";
-    for (let key in params) {
-        if (params[key] !== "") {
-            endpoint += `${key}=${params[key]}&`;
-        }
-    }
-    endpoint = endpoint.slice(0, -1);
-    
-    let result = await request.send(endpoint);
-    return result;
-}
-
-date.driver();
 drivers.run();

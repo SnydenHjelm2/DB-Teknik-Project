@@ -6,7 +6,7 @@
     box-sizing: border-box;
 }
 
-#admin h2 {
+#admin h2, #search h2 {
     margin: 0;
 }
 
@@ -57,7 +57,7 @@ button:hover {
     margin: 0px;
 }
 
-header, #admin, #cart {
+header, #admin, #cart, main {
     display: flex;
     justify-content: space-around;
     flex-direction: column;
@@ -67,7 +67,7 @@ header, #admin, #cart {
     background-color: lightgray;
 }
 
-header div, #admin div, #cart > div {
+header div, #admin div, #cart > div, main div {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;

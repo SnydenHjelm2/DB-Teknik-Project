@@ -514,7 +514,7 @@ const admin = {
                 return;
             }
 
-            let result = await search({
+            let result = await products.search({
                 name: name,
                 code: code,
                 supplier: supplier

@@ -216,6 +216,36 @@ class Discount {
         }
     }
 
+    public static function date($params) {
+        global $pdo;
+
+        $date = $params["date"] ?? null;
+        if (!$date) return sendResp(["error" => "date param not set"]);
+
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT d.discount_code AS discount_code,
+                d.discount_reason AS discount_reason,
+                dp.start_date AS start_date,
+                dp.end_date AS end_date,
+                dp.percentage AS percentage,
+                p.id AS product_id
+                FROM projekt.discount AS d
+                JOIN projekt.discount_period AS dp ON dp.discount_code = d.discount_code
+                JOIN projekt.product_discount AS conn ON conn.discount_period_id = dp.id
+                JOIN projekt.product AS p ON conn.product_id = p.id
+                WHERE dp.start_date <= :date
+                AND dp.end_date >= :date"
+            );
+            $stmt->execute(["date" => $date]);
+            $discounts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return sendResp($discounts);
+        } catch (Throwable $e) {
+            error($e);
+        }
+    }
+
     public static function history() {
         global $pdo;
 
