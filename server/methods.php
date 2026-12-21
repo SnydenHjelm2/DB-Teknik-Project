@@ -466,6 +466,47 @@ class Product {
         }
     }
 
+    public static function search($params) {
+        global $pdo;
+
+        $sql = "SELECT p.id AS product_id,
+                p.quantity AS quantity,
+                p.base_price AS base_price,
+                p.product_code AS product_code,
+                pd.product_name AS product_name,
+                pd.product_description AS product_description,
+                s.supplier_name AS supplier
+                FROM projekt.product AS p
+                JOIN projekt.product_desc AS pd ON p.product_desc_id = pd.id
+                JOIN projekt.supplier AS s ON p.supplier = s.id
+                WHERE 1=1";
+
+        if (!empty($params["name"])) {
+            $sql .= " AND pd.product_name ILIKE :name";
+            $params["name"] = "%" . $params["name"] . "%";
+        }
+
+        if (!empty($params["code"])) {
+            $sql .= " AND p.product_code ILIKE :code";
+            $params["code"] = "%" . $params["code"] . "%";
+        }
+
+        if (!empty($params["supplier"])) {
+            $sql .= " AND s.supplier_name ILIKE :supplier";
+            $params["supplier"] = "%" . $params["supplier"] . "%";
+        }
+
+        try {
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
+
+            $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            return sendResp($products);
+        } catch (Throwable $e) {
+            error($e);
+        }
+    }
+
     public static function quantity($input) {
         global $pdo;
 

@@ -44,6 +44,10 @@ switch ($method) {
                 Product::all();
                 break;
 
+            case "/products/search":
+                Product::search($params);
+                break;
+
             case "/suppliers":
                 Supplier::all();
                 break;

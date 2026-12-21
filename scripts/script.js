@@ -47,5 +47,18 @@ const request = {
     }
 }
 
+const search = async (params) => {
+    let endpoint = "products/search?";
+    for (let key in params) {
+        if (params[key] !== "") {
+            endpoint += `${key}=${params[key]}&`;
+        }
+    }
+    endpoint = endpoint.slice(0, -1);
+    
+    let result = await request.send(endpoint);
+    return result;
+}
+
 date.driver();
 drivers.run();

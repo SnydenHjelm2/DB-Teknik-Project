@@ -115,7 +115,7 @@ const admin = {
             },
 
             all_products: {
-                code: document.querySelector("#all-products .search .name"),
+                code: document.querySelector("#all-products .search .code"),
 
                 button: document.querySelector("#all-products button"),
 
@@ -124,6 +124,8 @@ const admin = {
                 parent: document.querySelector("#all-products"),
 
                 products: document.querySelector("#all-products .products"),
+
+                reset: document.querySelector("#all-products .reset"),
 
                 status: document.querySelector("#all-products .status"),
 
@@ -267,6 +269,14 @@ const admin = {
                 }
             } else {
                 admin.elements.divs.all_products.status.textContent = `Error: ${result.reso.error}`;
+            }
+
+            if (!admin.elements.divs.all_products.reset.hasListener) {
+                admin.elements.divs.all_products.reset.addEventListener("click", async () => {
+                    await admin.extra.all_products();
+                    admin.elements.divs.all_products.status.textContent = "Showing all products";
+                    admin.elements.divs.all_products.reset.hasListener = true;
+                });
             }
         },
 
@@ -491,6 +501,43 @@ const admin = {
                 admin.elements.divs.add_supplier.status.textContent = "Supplier added!";
             } else {
                 admin.elements.divs.add_supplier.status.textContent = `Error: ${result.reso.error}`;
+            }
+        },
+
+        async all_products() {
+            let name = admin.elements.divs.all_products.name.value;
+            let code = admin.elements.divs.all_products.code.value;
+            let supplier = admin.elements.divs.all_products.supplier.value;
+
+            if (!name && !code && !supplier) {
+                admin.elements.divs.all_products.status.textContent = "All fields empty";
+                return;
+            }
+
+            let result = await search({
+                name: name,
+                code: code,
+                supplier: supplier
+            });
+
+            if (result.ok) {
+                admin.elements.divs.all_products.products.innerHTML = "";
+                admin.elements.divs.all_products.status.textContent = `${result.reso.length} products found`;
+                for (let product of result.reso) {
+                    let div = document.createElement("div");
+                    div.classList.add("card");
+                    div.innerHTML = `
+                        <h4>${product.product_name} (${product.product_code})</h4>
+                        <p>${product.product_description}</p>
+                        <p>Supplier: ${product.supplier}</p>
+                        <p>Quantity: ${product.quantity}</p>
+                        <p>Base price: ${product.base_price}</p>
+                    `;
+                    admin.elements.divs.all_products.products.appendChild(div);
+                }
+            } else {
+                admin.elements.divs.all_products.status.textContent = `Error: ${result.reso.error}`;
+                return;
             }
         },
 
