@@ -120,6 +120,7 @@ const account = {
             this.elements.log_in.hide();
             this.elements.register.hide();
             this.elements.log_out.show(result.reso);
+            cart.show(cart.elements.parent, "flex");
         } else {
             this.elements.log_in.status.textContent = "Error: " + result.reso.error;
         }
@@ -132,6 +133,8 @@ const account = {
         localStorage.removeItem("email");
         this.empty();
         admin.elements.hide(admin.elements.parent);
+        cart.hide(cart.elements.parent);
+        cart.empty();
     },
 
     async register() {

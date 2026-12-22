@@ -8,6 +8,8 @@ const elements = {
 
         code: document.querySelector("#search .product-code"),
 
+        date: document.querySelector("#search .product-discount"),
+
         max_price: document.querySelector("#search .max-price"),
         
         min_price: document.querySelector("#search .min-price"),
@@ -39,9 +41,8 @@ const products = {
         }
     },
 
-    price(product_id) {
+    price(product_id, discount) {
         let product = this.all.find(x => x.product_id === product_id);
-        let discount = this.discounts.find(x => x.product_id === product_id);
 
         if (!discount) return {
             discount: false,
@@ -78,6 +79,13 @@ const products = {
 
     async render(products) {
         elements.products.innerHTML = "";
+
+        let discount_date;
+        if (elements.search.date.value) discount_date = elements.search.date.value;
+        else discount_date = await date.get();
+        let discounts = await request.send(`discounts/date?date=${discount_date}`);
+        this.discounts = discounts.reso;
+
         let n_products = 0;
 
         for (let product of products) {
@@ -94,7 +102,7 @@ const products = {
                 </select>
             `;
 
-            let final_price = this.price(product.product_id);
+            let final_price = this.price(product.product_id, this.discounts.find(x => x.product_id === product.product_id));
             if (!this.price_search(final_price.price)) continue;
             
             if (final_price.discount) {
@@ -114,6 +122,16 @@ const products = {
                 div.querySelector("select").appendChild(o);
             }
 
+            div.querySelector("button").addEventListener("click", (e) => {
+                if (!localStorage.getItem("email")) {
+                    alert("You are not logged in.\nPlease log in if you wish to add products to your cart");
+                    return;
+                }
+                cart.add(
+                    parseInt(e.target.getAttribute("product-id")),
+                    parseInt(div.querySelector("select").value) 
+                );
+            });
             elements.products.appendChild(div);
             n_products++;
         }

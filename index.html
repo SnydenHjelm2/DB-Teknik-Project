@@ -146,7 +146,17 @@
         </div>
     </div>
     <div id="cart">
-        <p>Your Cart (Click to open) ↓</p>
+        <div>
+            <p>Your Cart</p>
+            <button class="open">Open cart</button>
+            <button class="close">Close cart</button>
+            <p class="status">...</p>
+        </div>
+        <div class="actions">
+            <button class="clear">Clear cart</button>
+            <button class="order">Create order</button>
+            <p>Total price: <span class="total-price">0</span></p>
+        </div>
         <div id="cart-content">
             
         </div>
@@ -162,6 +172,8 @@
             <button class="search">Search</button>
             <button class="reset">Reset Search</button>
             <p class="status">...</p>
+            <h2>Explore which products have discounts by choosing a date:</h2>
+            <input class="product-discount" type="date">
         </div>
         <div id="products"></div>
     </main>

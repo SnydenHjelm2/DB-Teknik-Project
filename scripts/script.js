@@ -3,12 +3,24 @@ const date = {
 
     async driver() {
         let date = new Date();
-        this.current = date.toLocaleDateString("se-SE");
-        await this.set(date.toLocaleDateString("se-SE"), "admin@example.com");
+        await this.init(date.toLocaleDateString("se-SE"));
     },
 
     async get() {
         return this.current;
+    },
+
+    async init(date) {
+        let result = await request.send("date", "POST", {
+            date: date,
+            email: "admin@example.com"
+        });
+        if (result.ok) {
+            let date = await request.send("date")
+            this.current = date.reso.date;
+            await products.driver();
+        }
+        return result;
     },
 
     async set(date, email) {
@@ -34,6 +46,7 @@ const date = {
 
 const drivers = {
     async run() {
+        localStorage.clear();
         //Date
         await date.driver();
     }

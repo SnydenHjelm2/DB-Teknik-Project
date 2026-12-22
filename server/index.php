@@ -85,6 +85,10 @@ switch ($method) {
                 Order::confirm($input);
                 break;
 
+            case "/orders/create":
+                Order::create($input);
+                break;
+
             case "/register":
                 User::register($input);
                 break;

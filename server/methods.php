@@ -229,6 +229,7 @@ class Discount {
                 dp.start_date AS start_date,
                 dp.end_date AS end_date,
                 dp.percentage AS percentage,
+                dp.id AS discount_period_id,
                 p.id AS product_id
                 FROM projekt.discount AS d
                 JOIN projekt.discount_period AS dp ON dp.discount_code = d.discount_code
@@ -332,6 +333,53 @@ class Order {
 
             return sendResp(["success" => "Order confirmed!"]);
         } catch (Throwable $e) {
+            error($e);
+        }
+    }
+
+    public static function create($input) {
+        global $pdo;
+
+        $email = $input["email"] ?? null;
+        $date = $input["date"] ?? null;
+        $products = $input["products"] ?? null;
+
+        if (!$email || !$date || !$products) return sendResp(["error" => "Missing attributes"], 400);
+
+        try {
+            $pdo->beginTransaction();
+
+            $create_order_stmt = $pdo->prepare(
+                "INSERT INTO projekt.orders (placed_by, date)
+                VALUES (:placed_by, :date)
+                RETURNING *"
+            );
+            $create_order_stmt->execute([
+                "placed_by" => $email,
+                "date" => $date
+            ]);
+            $created_order = $create_order_stmt->fetch(PDO::FETCH_ASSOC);
+
+            foreach($products as $product) {
+                $order_product_stmt = $pdo->prepare(
+                    "INSERT INTO projekt.order_product (
+                    order_nr, product_id, amount, discount, price)
+                    VALUES (:order_id, :product_id, :amount, :discount, :price)"
+                );
+                $execute_arr = [
+                    "order_id" => $created_order["id"],
+                    "product_id" => $product["product_id"],
+                    "amount" => $product["amount"],
+                    "price" => $product["final_price"]
+                ];
+                $execute_arr["discount"] = $product["discount"]["discount_period_id"] ?? null;
+                $order_product_stmt->execute($execute_arr);
+            }
+
+            $pdo->commit();
+            return sendResp(["success" => "Order successfully created"]);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             error($e);
         }
     }

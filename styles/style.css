@@ -6,7 +6,7 @@
     box-sizing: border-box;
 }
 
-#admin h2, #search h2 {
+#admin h2, main div h2 {
     margin: 0;
 }
 
