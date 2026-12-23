@@ -121,6 +121,7 @@ const account = {
             this.elements.register.hide();
             this.elements.log_out.show(result.reso);
             cart.show(cart.elements.parent, "flex");
+            orders.show(orders.elements.parent);
         } else {
             this.elements.log_in.status.textContent = "Error: " + result.reso.error;
         }
@@ -135,6 +136,8 @@ const account = {
         admin.elements.hide(admin.elements.parent);
         cart.hide(cart.elements.parent);
         cart.empty();
+        orders.hide(orders.elements.parent);
+        orders.hide(orders.elements.content);
     },
 
     async register() {

@@ -44,6 +44,10 @@ switch ($method) {
                 Order::unconfirmed();
                 break;
 
+            case "/orders/user":
+                Order::user($params);
+                break;
+
             case "/products":
                 Product::all();
                 break;
@@ -87,6 +91,10 @@ switch ($method) {
 
             case "/orders/create":
                 Order::create($input);
+                break;
+
+            case "/orders/delete":
+                Order::delete($input);
                 break;
 
             case "/register":

@@ -11,6 +11,7 @@ const cart = {
             return;
         }
 
+        this.elements.status.textContent = "...";
         let product = products.all.find(x => x.product_id === product_id);
         let discounts = await request.send(`discounts/date?date=${await date.get()}`);
         if (!discounts.ok) {
@@ -18,7 +19,6 @@ const cart = {
             return;
         }
         let discount = discounts.reso.find(x => x.product_id === product_id) ?? null;
-        console.log(discount);
 
         let div = document.createElement("div");
         div.classList.add("card");
@@ -53,7 +53,7 @@ const cart = {
         });
 
         this.elements.content.appendChild(div);
-        this.elements.status.textContent = "Product added to cart!";
+        this.elements.status.textContent = "Product(s) added to cart!";
     },
 
     all: [],
@@ -118,11 +118,9 @@ const cart = {
             this.elements.status.textContent = "No products in cart";
             return;
         }
-        let copy = structuredClone(cart_products);
-        copy.forEach(x => delete x.element);
         let result = await request.send("orders/create", "POST", {
             email: localStorage.getItem("email"),
-            date: await date.get(),
+            date: await date.get() + " " + new Date().toLocaleTimeString("se-SE", {timeZone: "Europe/Stockholm"}),
             products: cart_products
         });
 

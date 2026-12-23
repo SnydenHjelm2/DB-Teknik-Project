@@ -320,7 +320,7 @@ const admin = {
         },
 
         async edit_quantity() {
-            await admin.products(admin.elements.divs.edit_quantity.product, "select");
+            await admin.products(admin.elements.divs.edit_quantity.product, "select", true);
         },
 
         async most_ordered() {
@@ -378,8 +378,25 @@ const admin = {
                         <h4>Order Nr: ${id}</h4>
                         <p>Placed by: ${products[0].placed_by}</p>
                         <p>Date placed: ${products[0].date}</p>
-                        <p>Discount code applied: ${products[0].discount}</p>
+                        <p class="discount">Discount code(s) applied:<br></p>
                     `;
+                    products.map(x => {
+                        return {
+                            product_name: x.product_name, 
+                            percentage: x.percentage, 
+                            discount_code: x.discount_code
+                        }
+                    }).forEach(x => {
+                        if (x.discount_code !== null) {
+                            order.querySelector(".discount").innerHTML += `
+                                ${x.product_name} (${x.discount_code}, ${x.percentage}%)<br>
+                            `;
+                        } else {
+                            order.querySelector(".discount").innerHTML += `
+                                ${x.product_name} (none)<br>
+                            `;
+                        }
+                    });
 
                     let price = document.createElement("p");
                     price.textContent = `Final Price: ${products.map(x => x.price).reduce((acc, curr) => {
@@ -663,7 +680,7 @@ const admin = {
         }
     },
 
-    async products(parent, type) {
+    async products(parent, type, quantity) {
         let result = await request.send("products");
         parent.innerHTML = "";
         
@@ -691,6 +708,7 @@ const admin = {
                     let o = document.createElement("option");
                     o.value = product.product_id;
                     o.textContent = `${product.product_name} (${product.product_code})`;
+                    if (quantity) o.textContent += ` (${product.quantity})`;
                     parent.appendChild(o);
                 }
                 break;

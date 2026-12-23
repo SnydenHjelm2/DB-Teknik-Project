@@ -26,6 +26,110 @@ const elements = {
     }
 }
 
+const orders = {
+    async delete(order_id) {
+
+        let result = await request.send("orders/delete", "POST", {
+            order_id: order_id,
+            email: localStorage.getItem("email")
+        });
+
+        if (result.ok) {
+            Array.from(this.elements.content.children).forEach(x => {
+                if (x.order_id === order_id) x.remove();
+            });
+            this.elements.status.textContent = "Order successfully deleted!";
+        } else {
+            this.elements.status.textContent = `Error: ${result.reso.error}`;
+        }
+    },
+
+    driver() {
+        this.hide(this.elements.parent);
+        this.hide(this.elements.content);
+
+        this.elements.view.addEventListener("click", async () => {
+            this.show(this.elements.content);
+            await this.render();
+        });
+
+        this.elements.hide.addEventListener("click", () => {
+            this.hide(this.elements.content);
+            this.elements.status.textContent = "...";
+        });
+    },
+
+    elements: {
+        content: document.querySelector("#orders .content"),
+
+        hide: document.querySelector("#orders .hide"),
+
+        parent: document.querySelector("#orders"),
+
+        status: document.querySelector("#orders .status"),
+
+        view: document.querySelector("#orders .view")
+    },
+
+    hide(e) {
+        e.style.display = "none";
+    },
+
+    async render() {
+        let result = await request.send(`orders/user?email=${localStorage.getItem("email")}`);
+        
+        if (result.ok) {
+            if (result.reso.length === 0) {
+                this.elements.status.textContent = "You have no orders";
+                return;
+            }
+
+            let order_ids = result.reso.map(x => x.order_id).reduce((acc, curr) => {
+                if (!acc.includes(curr)) acc.push(curr);
+                return acc;
+            }, []);
+            
+            this.elements.content.innerHTML = "";
+            for (let order_id of order_ids) {
+                let products = result.reso.filter(x => x.order_id === order_id);
+                
+                let order = document.createElement("div");
+                order.classList.add("card");
+                order.innerHTML = `
+                    <h4>Order Nr: ${products[0].order_id}</h4>
+                    <p>Placed: ${products[0].date}</p>
+                    <p>Products:</p>
+                `;
+                products.forEach(p => {
+                    let html = `<p>${p.product_name} (${p.amount})`;
+                    if (p.discount_code !== null) {
+                        html += ` - Discount: ${p.discount_code} (${p.percentage}%)</p>`;
+                    }
+                    order.innerHTML += html;
+                });
+                order.innerHTML += `
+                    <p>Total price: ${products[0].price}</p>
+                    <p>Confirmed: ${(products[0].confirmed)}</p>
+                `;
+                if (!products[0].confirmed) {
+                    order.innerHTML += `<button class="delete">Delete order</button>`;
+                    order.querySelector(".delete").addEventListener("click", async () => {
+                        await this.delete(order_id);
+                    });
+                }
+                order.order_id = order_id;
+                this.elements.content.appendChild(order);
+            }
+        } else {
+            this.elements.status.textContent = `Error: ${result.reso.error}`;
+        }
+    },
+
+    show(e, type = "flex") {
+        e.style.display = type;
+    }
+}
+
 const products = {
     all: [],
 
@@ -87,7 +191,7 @@ const products = {
         this.discounts = discounts.reso;
 
         let n_products = 0;
-
+        products = products.sort((a, b) => a.product_name.localeCompare(b.product_name));
         for (let product of products) {
             let div = document.createElement("div");
             div.classList.add("card");
@@ -184,4 +288,5 @@ const search = {
 }
 
 products.driver();
+orders.driver();
 search.driver();

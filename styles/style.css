@@ -57,7 +57,7 @@ button:hover {
     margin: 0px;
 }
 
-header, #admin, #cart, main {
+header, #admin, #cart, main, #orders {
     display: flex;
     justify-content: space-around;
     flex-direction: column;
@@ -67,7 +67,7 @@ header, #admin, #cart, main {
     background-color: lightgray;
 }
 
-header div, #admin div, #cart > div, main div {
+header div, #admin div, #cart > div, main div, #orders div {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;

@@ -35,7 +35,7 @@ CREATE TABLE projekt.product(
     FOREIGN KEY (supplier) REFERENCES projekt.supplier(id)
 );
 
-CREATE TABLE projekt.order(
+CREATE TABLE projekt.orders(
     id SERIAL PRIMARY KEY,
     date timestamp,
     placed_by varchar,
@@ -76,7 +76,8 @@ CREATE TABLE projekt.order_product(
 
     PRIMARY KEY (order_nr, product_id),
 
-    FOREIGN KEY (order_nr) REFERENCES projekt.order(id),
+    FOREIGN KEY (order_nr) REFERENCES projekt.order(id)
+    ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES projekt.product(id),
     FOREIGN KEY (discount) REFERENCES projekt.discount_period(id)
 );

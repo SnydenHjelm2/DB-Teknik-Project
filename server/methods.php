@@ -361,6 +361,21 @@ class Order {
             $created_order = $create_order_stmt->fetch(PDO::FETCH_ASSOC);
 
             foreach($products as $product) {
+                $quantity_check_stmt = $pdo->prepare(
+                    "UPDATE projekt.product
+                    SET quantity = quantity - :amount
+                    WHERE id = :product_id
+                    AND quantity >= :amount"
+                );
+                $quantity_check_stmt->execute([
+                    "amount" => $product["amount"],
+                    "product_id" => $product["product_id"]
+                ]);
+                if ($quantity_check_stmt->rowCount() === 0) {
+                    $pdo->rollBack();
+                    return sendResp(["error" => "Amount of product " . $product["product_id"] . " larger than quantity in stock"]);
+                }
+
                 $order_product_stmt = $pdo->prepare(
                     "INSERT INTO projekt.order_product (
                     order_nr, product_id, amount, discount, price)
@@ -384,6 +399,63 @@ class Order {
         }
     }
 
+    public static function delete($input) {
+        global $pdo;
+
+        $email = $input["email"] ?? null;
+        $order_id = $input["order_id"] ?? null;
+        if (!$email || !$order_id) return sendResp(["error" => "Missing attributes"], 400);
+
+        try {
+            $pdo->beginTransaction();
+
+            $order_stmt = $pdo->prepare("SELECT * FROM projekt.orders WHERE id = :order_id");
+            $order_stmt->execute(["order_id" => $order_id]);
+            $order = $order_stmt->fetch(PDO::FETCH_ASSOC);
+            if ($order["placed_by"] !== $email) {
+                $pdo->rollBack();
+                return sendResp(["error" => "User is not the order creator"], 401);
+            }
+
+            $order_products_stmt = $pdo->prepare(
+                "SELECT * FROM projekt.order_product
+                WHERE order_nr = :order_id"
+            );
+            $order_products_stmt->execute(["order_id" => $order_id]);
+            $order_products = $order_products_stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            foreach($order_products as $op) {
+                $product_quantity_stmt = $pdo->prepare(
+                    "UPDATE projekt.product
+                    SET quantity = quantity + :amount
+                    WHERE id = :product_id"
+                );
+                $product_quantity_stmt->execute([
+                    "amount" => $op["amount"],
+                    "product_id" => $op["product_id"]
+                ]);
+            }
+
+            $delete_order_stmt = $pdo->prepare(
+                "DELETE FROM projekt.orders
+                WHERE id = :order_id
+                AND confirmed = FALSE"
+            );
+            $delete_order_stmt->execute(["order_id" => $order_id]);
+
+            if ($delete_order_stmt->rowCount() === 0) {
+                $pdo->rollBack();
+                return sendResp(["error" => "Could not delete order, either doesnt exist or is confirmed"], 404);
+            }
+
+            $pdo->commit();
+            return sendResp(["success" => "Order successfully deleted!"]);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error($e);
+        }
+    }
+
     public static function unconfirmed() {
         global $pdo;
 
@@ -394,18 +466,55 @@ class Order {
                 o.confirmed AS confirmed,
                 c.email AS placed_by,
                 op.amount AS amount,
-                op.discount AS discount,
+                op.discount AS discount_period_id,
                 op.price AS price,
+                dp.discount_code AS discount_code,
+                dp.percentage AS percentage,
                 p.id AS product_id,
                 pd.product_name AS product_name
                 FROM projekt.orders AS o
                 JOIN projekt.customer AS c ON c.email = o.placed_by
                 JOIN projekt.order_product AS op ON op.order_nr = o.id
+                LEFT JOIN projekt.discount_period AS dp ON dp.id = op.discount
                 JOIN projekt.product AS p ON p.id = op.product_id
                 JOIN projekt.product_desc AS pd ON pd.id = p.product_desc_id
                 WHERE o.confirmed = FALSE"
             );
             $stmt->execute();
+            $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return sendResp($orders);
+        } catch (Throwable $e) {
+            error($e);
+        }
+    }
+
+    public static function user($params) {
+        global $pdo;
+        $email = $params["email"] ?? null;
+        if (!$email) return sendResp(["error" => "Missing attributes"], 400);
+
+        try {
+            $stmt = $pdo->prepare(
+                "SELECT o.id AS order_id,
+                o.date AS date,
+                o.placed_by AS placed_by,
+                o.confirmed AS confirmed,
+                op.amount AS amount,
+                op.discount AS discount_period_id,
+                op.price AS price,
+                dp.discount_code AS discount_code,
+                dp.percentage AS percentage,
+                p.product_code AS product_code,
+                pd.product_name AS product_name
+                FROM projekt.orders AS o
+                JOIN projekt.order_product AS op ON o.id = op.order_nr
+                LEFT JOIN projekt.discount_period AS dp ON dp.id = op.discount
+                JOIN projekt.product AS p ON op.product_id = p.id
+                JOIN projekt.product_desc AS pd ON p.product_desc_id = pd.id
+                WHERE o.placed_by = :email"
+            );
+            $stmt->execute(["email" => $email]);
             $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             return sendResp($orders);
